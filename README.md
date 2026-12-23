@@ -1,0 +1,26 @@
+# HammerBill — invoices, estimates & job timer (offline)
+
+Display name **HammerBill** (repo/package keep the portfolio codename
+`forgebill` / `com.singhsec.forgebill`).
+
+Fully on-device Android app for sole traders, contractors and freelancers:
+invoices, estimates, job timer (phone + Wear OS), expenses, mileage,
+reports, PDF share, CSV/JSON export. **No account, no server, no INTERNET
+permission, no payment processing, no tax advice** — arithmetic and records
+only.
+
+- Phone: Kotlin, Compose Material 3, Room, DataStore, WorkManager, Glance,
+  Play Billing 9.2.1. compile/target SDK 36, minSdk 26.
+- Wear OS: Compose for Wear OS, Tile, complication, Data Layer sync.
+  target SDK 35, minSdk 30.
+- Money is integer cents everywhere; unit tests cover tax
+  inclusive/exclusive, discounts, deposits, rounding, numbering, aging and
+  timer rounding.
+- Build proof is GitHub Actions (`.github/workflows/android.yml`): unit
+  tests, lint, assembleDebug, bundleRelease, merged-manifest INTERNET check,
+  Roborazzi screenshots.
+- Play submission pack: `docs/play/`.
+
+Pro: $6.99/mo, $49.99/yr (7-day trial), $99.99 lifetime. Free: 3
+invoices/month, 5 clients, 1 PDF template, job timer, CSV/JSON export
+always free; existing records are never locked.

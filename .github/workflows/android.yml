@@ -1,0 +1,82 @@
+name: Android CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.9.3'
+      - name: Generate Gradle wrapper (until committed wrapper lands)
+        run: |
+          if [ ! -f gradlew ]; then gradle wrapper --gradle-version 9.9.3; fi
+          chmod +x gradlew
+      - name: Unit tests
+        run: ./gradlew :app:testDebugUnitTest :wear:testDebugUnitTest --stacktrace
+      - name: Lint
+        run: ./gradlew :app:lintDebug :wear:lintDebug --stacktrace
+      - name: Assemble debug (phone + wear)
+        run: ./gradlew :app:assembleDebug :wear:assembleDebug --stacktrace
+      - name: Bundle release (unsigned; upload key is owner-only)
+        run: ./gradlew :app:bundleRelease :wear:bundleRelease --stacktrace
+      - name: Verify no INTERNET permission in merged manifests
+        run: |
+          set -e
+          for m in app wear; do
+            f=$(find $m/build/intermediates/merged_manifests -name AndroidManifest.xml | head -1)
+            echo "== $m: $f"
+            if grep -q 'android.permission.INTERNET' "$f"; then
+              echo "INTERNET permission found in $m merged manifest"; exit 1
+            fi
+          done
+          echo "OK: no INTERNET permission"
+      - name: Record screenshots (Roborazzi)
+        run: ./gradlew :app:recordRoborazziDebug :wear:recordRoborazziDebug --stacktrace
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: |
+            app/build/outputs/roborazzi/**
+            wear/build/outputs/roborazzi/**
+          if-no-files-found: warn
+      - name: Upload wrapper (for committing)
+        uses: actions/upload-artifact@v4
+        with:
+          name: gradle-wrapper
+          path: |
+            gradlew
+            gradlew.bat
+            gradle/wrapper/**
+          if-no-files-found: warn
+      - name: Upload AABs and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-outputs
+          path: |
+            app/build/outputs/bundle/release/*.aab
+            wear/build/outputs/bundle/release/*.aab
+            app/build/reports/**
+            wear/build/reports/**
+          if-no-files-found: warn
