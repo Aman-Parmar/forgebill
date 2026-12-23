@@ -336,7 +336,7 @@ fun SettingsScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back
             HammerOutlineButton(onClick = { csvInvoices.launch("hammerbill-invoices.csv") },
                 modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Filled.Download, contentDescription = null)
-                Text(" INVOICES CSV — FOR YOUR ACCOUNTANT", fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(" INVOICES CSV", fontWeight = FontWeight.Bold, maxLines = 1)
             }
             Spacer(Modifier.height(6.dp))
             HammerOutlineButton(onClick = { csvPayments.launch("hammerbill-payments.csv") },
@@ -352,7 +352,7 @@ fun SettingsScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back
             HammerOutlineButton(onClick = { jsonBackup.launch("hammerbill-backup.json") },
                 modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Filled.Download, contentDescription = null)
-                Text(" BACKUP (JSON) — RECORDS & SETTINGS", fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(" BACKUP (JSON)", fontWeight = FontWeight.Bold, maxLines = 1)
             }
             Spacer(Modifier.height(6.dp))
             HammerOutlineButton(onClick = {
@@ -441,12 +441,12 @@ fun PaywallScreen(state: AppState, actions: Actions, back: () -> Unit) {
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
                     Column {
                         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-                            Text("", Modifier.weight(1.6f))
+                            Text("", Modifier.weight(1.35f))
                             Text("FREE", style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.weight(0.7f))
+                                modifier = Modifier.weight(0.55f))
                             Text("PRO", style = MaterialTheme.typography.labelMedium,
-                                color = Hb.SafetyDeep, modifier = Modifier.weight(0.7f))
+                                color = Hb.SafetyDeep, modifier = Modifier.weight(1.1f))
                         }
                         listOf(
                             Triple("Invoices / month", "3", "Unlimited"),
@@ -462,11 +462,11 @@ fun PaywallScreen(state: AppState, actions: Actions, back: () -> Unit) {
                             LedgerDivider()
                             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
-                                Text(feature, Modifier.weight(1.6f),
+                                Text(feature, Modifier.weight(1.35f),
                                     style = MaterialTheme.typography.bodyMedium)
-                                Text(free, Modifier.weight(0.7f),
+                                Text(free, Modifier.weight(0.55f),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Text(pro, Modifier.weight(0.7f), fontWeight = FontWeight.Bold)
+                                Text(pro, Modifier.weight(1.1f), fontWeight = FontWeight.Bold, maxLines = 1)
                             }
                         }
                     }
@@ -591,7 +591,7 @@ fun OnboardingScreen(state: AppState, actions: Actions, done: () -> Unit) {
                     pages.indices.forEach { i ->
                         Box(Modifier.weight(1f).height(6.dp)
                             .background(if (i <= page) Hb.Safety
-                            else MaterialTheme.colorScheme.surfaceVariant))
+                            else MaterialTheme.colorScheme.outlineVariant))
                     }
                 }
                 Spacer(Modifier.height(22.dp))

@@ -174,6 +174,7 @@ fun DocDetailScreen(state: AppState, actions: Actions, docId: Long,
                                         " \u00b7 ${bpsText(line.discountBps)}% off" else "",
                                     style = MaterialTheme.typography.bodySmall, color = Hb.InkSoft)
                             }
+                            Spacer(Modifier.width(14.dp))
                             MoneyText(Money.lineTotalCents(line.qtyMilli, line.rateCents,
                                 line.discountBps), doc.currency, bold = true, color = Hb.Ink)
                         }

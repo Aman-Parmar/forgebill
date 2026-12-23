@@ -25,6 +25,7 @@ import com.singhsec.forgebill.ui.SettingsScreen
 import com.singhsec.forgebill.ui.PaywallScreen
 import com.singhsec.forgebill.ui.ReportsScreen
 import com.singhsec.forgebill.ui.TimerScreen
+import com.singhsec.forgebill.ui.Route
 import com.singhsec.forgebill.ui.theme.HammerBillTheme
 import org.junit.Rule
 import org.junit.Test
@@ -75,6 +76,17 @@ class ScreenshotTest {
     @Test fun phone16HomeEmpty() = shot {
         HomeScreen(state.copy(documents = emptyList(), payments = emptyList(),
             timeEntries = emptyList())) {}
+    }
+    @Test fun phone17BoardNav() {
+        composeRule.setContent {
+            HammerBillTheme(dark = false) {
+                Scaffold(Modifier.fillMaxSize(),
+                    bottomBar = { HammerCommandBar(Route.Home) {} }) { padding ->
+                    Box(Modifier.padding(padding)) { HomeScreen(state) {} }
+                }
+            }
+        }
+        composeRule.onRoot().captureRoboImage()
     }
     @Test fun phone10HomeDark() {
         composeRule.setContent {

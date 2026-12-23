@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.singhsec.forgebill.core.Entitlements
 import com.singhsec.forgebill.core.Money
@@ -281,7 +282,8 @@ fun ClientsScreen(state: AppState, actions: Actions, nav: (Route) -> Unit) {
                         Text(listOf(client.email, client.phone).filter { it.isNotBlank() }
                             .joinToString(" · ").ifBlank { "No contact details" },
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+                            overflow = TextOverflow.Ellipsis)
                         Text("${clientDocs.size} WORK ORDER${if (clientDocs.size == 1) "" else "S"}",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)

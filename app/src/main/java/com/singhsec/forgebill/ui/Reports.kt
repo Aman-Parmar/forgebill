@@ -147,7 +147,7 @@ fun ReportsScreen(state: AppState, nav: (Route) -> Unit, back: () -> Unit) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.Bottom,
                                 modifier = Modifier.fillMaxHeight().weight(1f)) {
-                                Text(Money.format(cents, currency),
+                                Text(if (cents > 0) Money.format(cents, currency) else "",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = if (isMax) Hb.Safety else Hb.Paper.copy(alpha = 0.75f),
                                     maxLines = 1)

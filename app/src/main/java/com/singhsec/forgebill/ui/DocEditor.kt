@@ -159,10 +159,10 @@ fun DocEditorScreen(state: AppState, actions: Actions, docId: Long, kind: String
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = back) { Icon(Icons.Filled.ArrowBack, contentDescription = "Back") }
                 Column(Modifier.weight(1f)) {
-                    Eyebrow(if (existing == null) "New work order" else "Edit work order")
-                    Text((if (isEstimate) "ESTIMATE" else "INVOICE") +
-                        (existing?.let { " ${it.number}" } ?: ""),
-                        style = MaterialTheme.typography.headlineMedium)
+                    Eyebrow((if (existing == null) "New work order" else "Edit work order") +
+                        (existing?.let { " · ${it.number}" } ?: ""))
+                    Text(if (isEstimate) "ESTIMATE" else "INVOICE",
+                        style = MaterialTheme.typography.headlineMedium, maxLines = 1)
                 }
                 if (existing != null) StatusStamp(existing.status)
             }
@@ -193,10 +193,10 @@ fun DocEditorScreen(state: AppState, actions: Actions, docId: Long, kind: String
                 listOf(7, 14, 30).forEach { days ->
                     LedgerFilterChip(selected = dueDay == issueDay + days,
                         onClick = { dueDay = issueDay + days },
-                        label = { Text("NET $days", style = MaterialTheme.typography.labelMedium) })
+                        label = { Text("NET $days", style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false) })
                 }
                 LedgerFilterChip(selected = dueDay == issueDay,
-                    onClick = { dueDay = issueDay }, label = { Text("ON RECEIPT", style = MaterialTheme.typography.labelMedium) })
+                    onClick = { dueDay = issueDay }, label = { Text("ON RECEIPT", style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false) })
             }
             SectionTitle("Line items")
             if (state.catalog.isNotEmpty()) {

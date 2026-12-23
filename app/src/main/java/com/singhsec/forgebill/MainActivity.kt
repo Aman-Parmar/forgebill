@@ -96,53 +96,10 @@ fun HammerBillRoot(activity: ComponentActivity?, vm: AppViewModel = viewModel())
             return@HammerBillTheme
         }
 
-        val tabs = listOf(
-            Route.Home to ("Board" to Icons.Filled.Home),
-            Route.Documents to ("Docs" to Icons.Filled.Description),
-            Route.Timer to ("Timer" to Icons.Filled.Timer),
-            Route.Clients to ("Clients" to Icons.Filled.People),
-            Route.More to ("Toolbox" to Icons.Filled.MoreHoriz),
-        )
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             containerColor = MaterialTheme.colorScheme.background,
-            bottomBar = {
-                // Command bar: a charcoal plate with a safety-yellow selector,
-                // sized for thumbs and gloves, not a stock Material bar.
-                Column(Modifier.fillMaxWidth().background(Hb.Steel).navigationBarsPadding()) {
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(Hb.SteelLine))
-                    Row(Modifier.fillMaxWidth().height(72.dp)) {
-                        tabs.forEach { (r, labelIcon) ->
-                            val selected = route == r
-                            Column(
-                                Modifier.weight(1f).fillMaxSize()
-                                    .clickable { tab(r) }
-                                    .semantics {
-                                        role = Role.Tab
-                                        this.selected = selected
-                                        contentDescription = labelIcon.first
-                                    },
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                Box(Modifier.fillMaxWidth().height(5.dp)
-                                    .background(if (selected) Hb.Safety else Hb.Steel))
-                                Spacer(Modifier.height(9.dp))
-                                Icon(labelIcon.second, contentDescription = null,
-                                    modifier = Modifier.size(25.dp),
-                                    tint = if (selected) Hb.Safety
-                                    else Hb.Paper.copy(alpha = 0.62f))
-                                Spacer(Modifier.height(3.dp))
-                                Text(labelIcon.first.uppercase(),
-                                    fontSize = 10.sp, letterSpacing = 1.sp,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = if (selected) Hb.Paper
-                                    else Hb.Paper.copy(alpha = 0.62f),
-                                    maxLines = 1)
-                            }
-                        }
-                    }
-                }
-            },
+            bottomBar = { HammerCommandBar(route) { tab(it) } },
         ) { padding ->
             androidx.compose.foundation.layout.Box(Modifier.padding(padding)) {
                 when (val r = route) {
@@ -163,6 +120,48 @@ fun HammerBillRoot(activity: ComponentActivity?, vm: AppViewModel = viewModel())
                     Route.Profile -> ProfileScreen(state, actions, ::back)
                     Route.Paywall -> PaywallScreen(state, actions, ::back)
                     Route.Onboarding -> OnboardingScreen(state, actions) { tab(Route.Home) }
+                }
+            }
+        }
+    }
+}
+
+/** Command bar: a charcoal plate with a safety-yellow selector, glove-sized. */
+@Composable
+fun HammerCommandBar(route: Route, onTab: (Route) -> Unit) {
+    val tabs = listOf(
+        Route.Home to ("Board" to Icons.Filled.Home),
+        Route.Documents to ("Docs" to Icons.Filled.Description),
+        Route.Timer to ("Timer" to Icons.Filled.Timer),
+        Route.Clients to ("Clients" to Icons.Filled.People),
+        Route.More to ("Toolbox" to Icons.Filled.MoreHoriz),
+    )
+    Column(Modifier.fillMaxWidth().background(Hb.Steel).navigationBarsPadding()) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Hb.SteelLine))
+        Row(Modifier.fillMaxWidth().height(72.dp)) {
+            tabs.forEach { (r, labelIcon) ->
+                val selected = route == r
+                Column(
+                    Modifier.weight(1f).fillMaxSize()
+                        .clickable { onTab(r) }
+                        .semantics {
+                            role = Role.Tab
+                            this.selected = selected
+                            contentDescription = labelIcon.first
+                        },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(Modifier.fillMaxWidth().height(5.dp)
+                        .background(if (selected) Hb.Safety else Hb.Steel))
+                    Spacer(Modifier.height(9.dp))
+                    Icon(labelIcon.second, contentDescription = null,
+                        modifier = Modifier.size(25.dp),
+                        tint = if (selected) Hb.Safety else Hb.Paper.copy(alpha = 0.62f))
+                    Spacer(Modifier.height(3.dp))
+                    Text(labelIcon.first.uppercase(), fontSize = 10.sp, letterSpacing = 1.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = if (selected) Hb.Paper else Hb.Paper.copy(alpha = 0.62f),
+                        maxLines = 1)
                 }
             }
         }

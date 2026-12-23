@@ -437,12 +437,13 @@ fun WorkOrderIllustration(modifier: Modifier = Modifier) {
         drawLine(Hb.Safety, Offset(w * 0.78f, h * 0.68f), Offset(w * 0.845f, h * 0.80f),
             strokeWidth = 13f, cap = StrokeCap.Square)
         val head = Path().apply {
-            moveTo(w * 0.40f, h * 0.20f)
-            lineTo(w * 0.72f, h * 0.10f)
-            lineTo(w * 0.76f, h * 0.30f)
-            lineTo(w * 0.62f, h * 0.40f)
-            lineTo(w * 0.50f, h * 0.34f)
-            lineTo(w * 0.42f, h * 0.36f)
+            moveTo(w * 0.38f, h * 0.16f)
+            lineTo(w * 0.66f, h * 0.08f)
+            lineTo(w * 0.78f, h * 0.16f)
+            lineTo(w * 0.70f, h * 0.30f)
+            lineTo(w * 0.58f, h * 0.30f)
+            lineTo(w * 0.52f, h * 0.38f)
+            lineTo(w * 0.42f, h * 0.34f)
             close()
         }
         drawPath(head, Hb.Steel)

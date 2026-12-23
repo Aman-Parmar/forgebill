@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.singhsec.forgebill.core.Money
@@ -218,6 +219,7 @@ fun RunningTimerCard(state: AppState, onClick: () -> Unit) {
                     listOf(entry.clientName, entry.jobLabel).filter { it.isNotBlank() }
                         .joinToString(" · ").ifBlank { "Job" },
                     fontWeight = FontWeight.Bold, color = Hb.Paper, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Text(
@@ -264,7 +266,7 @@ fun DocumentRow(state: AppState, doc: Document, onClick: () -> Unit) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
                     Text(doc.clientName.ifBlank { "Client" },
-                        style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                        style = MaterialTheme.typography.titleMedium, maxLines = 2)
                     Text(
                         listOf(doc.jobLabel,
                             "${if (doc.kind == DocKind.ESTIMATE) "Valid to" else "Due"} " +
@@ -275,7 +277,7 @@ fun DocumentRow(state: AppState, doc: Document, onClick: () -> Unit) {
                         else MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = if (status == DocStatus.OVERDUE) FontWeight.Bold
                         else FontWeight.Normal,
-                        maxLines = 1,
+                        maxLines = 2,
                     )
                 }
                 Spacer(Modifier.width(10.dp))
