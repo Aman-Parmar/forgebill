@@ -98,12 +98,12 @@ private val HbShapes = Shapes(
 private val Sans = FontFamily.SansSerif
 
 private val HbTypography = Typography(
-    displayLarge = TextStyle(Sans, FontWeight.Black, 57.sp, 60.sp, letterSpacing = (-1).sp),
-    displayMedium = TextStyle(Sans, FontWeight.Black, 45.sp, 48.sp, letterSpacing = (-0.8).sp),
-    displaySmall = TextStyle(Sans, FontWeight.ExtraBold, 36.sp, 40.sp, letterSpacing = (-0.5).sp),
-    headlineLarge = TextStyle(Sans, FontWeight.Black, 32.sp, 36.sp, letterSpacing = (-0.5).sp),
-    headlineMedium = TextStyle(Sans, FontWeight.ExtraBold, 28.sp, 32.sp, letterSpacing = (-0.4).sp),
-    headlineSmall = TextStyle(Sans, FontWeight.ExtraBold, 23.sp, 27.sp, letterSpacing = (-0.3).sp),
+    displayLarge = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Black, fontSize = 57.sp, lineHeight = 60.sp, letterSpacing = (-1).sp),
+    displayMedium = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Black, fontSize = 45.sp, lineHeight = 48.sp, letterSpacing = (-0.8).sp),
+    displaySmall = TextStyle(fontFamily = Sans, fontWeight = FontWeight.ExtraBold, fontSize = 36.sp, lineHeight = 40.sp, letterSpacing = (-0.5).sp),
+    headlineLarge = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Black, fontSize = 32.sp, lineHeight = 36.sp, letterSpacing = (-0.5).sp),
+    headlineMedium = TextStyle(fontFamily = Sans, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, lineHeight = 32.sp, letterSpacing = (-0.4).sp),
+    headlineSmall = TextStyle(fontFamily = Sans, fontWeight = FontWeight.ExtraBold, fontSize = 23.sp, lineHeight = 27.sp, letterSpacing = (-0.3).sp),
     titleLarge = TextStyle(fontFamily = Sans, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp, lineHeight = 25.sp),
     titleMedium = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 22.sp),
     titleSmall = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 19.sp, letterSpacing = 0.2.sp),
