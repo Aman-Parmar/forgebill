@@ -68,8 +68,7 @@ fun ScreenHeader(title: String, back: () -> Unit) {
                 Icon(Icons.Filled.ArrowBack, contentDescription = "Back")
             }
             Column(Modifier.weight(1f)) {
-                Eyebrow("HammerBill")
-                Text(title.uppercase(), style = MaterialTheme.typography.headlineMedium,
+                Text(title, style = MaterialTheme.typography.headlineMedium,
                     maxLines = 1)
             }
         }
@@ -93,7 +92,7 @@ fun ExpensesScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back
     var editing by remember { mutableStateOf<Expense?>(null) }
     var showForm by remember { mutableStateOf(false) }
     val total = state.expenses.sumOf { it.amountCents }
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             ScreenHeader("Expenses", back)
@@ -213,7 +212,7 @@ fun MileageScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back:
     var showForm by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Set<Long>>(emptySet()) }
     val totalMiles = state.mileage.sumOf { it.milesMilli }
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             ScreenHeader("Mileage", back)
@@ -327,7 +326,7 @@ fun MileageScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back:
 fun CatalogScreen(state: AppState, actions: Actions, back: () -> Unit) {
     var editing by remember { mutableStateOf<CatalogItem?>(null) }
     var showForm by remember { mutableStateOf(false) }
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             ScreenHeader("Price list", back)
@@ -402,7 +401,7 @@ fun RecurringScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, bac
     // Notification permission is asked only after the first reminder is set.
     val notifPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()) { }
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             ScreenHeader("Recurring invoices", back)

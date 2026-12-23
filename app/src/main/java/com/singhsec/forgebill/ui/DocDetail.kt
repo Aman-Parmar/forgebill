@@ -111,14 +111,13 @@ fun DocDetailScreen(state: AppState, actions: Actions, docId: Long,
         }
     }
 
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = back) { Icon(Icons.Filled.ArrowBack, contentDescription = "Back") }
                 Column(Modifier.weight(1f)) {
-                    Eyebrow(if (isEstimate) "Estimate" else "Invoice")
                     Text(doc.number, style = MaterialTheme.typography.headlineMedium)
                 }
                 StatusStamp(status, large = true)
@@ -132,7 +131,7 @@ fun DocDetailScreen(state: AppState, actions: Actions, docId: Long,
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.Top) {
                         Column(Modifier.weight(1f)) {
-                            Text(state.profile.name.ifBlank { "HammerBill" }.uppercase(),
+                            Text(state.profile.name.ifBlank { "HammerBill" },
                                 style = MaterialTheme.typography.titleMedium, color = Hb.Ink)
                             if (state.profile.email.isNotBlank())
                                 Text(state.profile.email, style = MaterialTheme.typography.bodySmall,

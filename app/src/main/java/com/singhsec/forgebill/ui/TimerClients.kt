@@ -71,13 +71,12 @@ fun TimerScreen(state: AppState, actions: Actions, nav: (Route) -> Unit) {
     val finished = state.timeEntries.filter { !it.isOpen }
     val unbilled = finished.filter { it.billedDocId == 0L }
 
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Spacer(Modifier.height(10.dp))
-            Eyebrow("On the clock")
             Spacer(Modifier.height(4.dp))
-            Text("JOB TIMER", style = MaterialTheme.typography.headlineLarge)
+            Text("Job timer", style = MaterialTheme.typography.headlineLarge)
             Text("${state.settings.timerIncrementMinutes}-min increments · " +
                 "${Money.format(state.settings.hourlyRateCents, state.profile.currency)}/hr",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -237,13 +236,12 @@ fun ClientsScreen(state: AppState, actions: Actions, nav: (Route) -> Unit) {
     val clients = state.clients.filter {
         query.isBlank() || it.name.lowercase().contains(query.lowercase())
     }
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Spacer(Modifier.height(10.dp))
-            Eyebrow("${state.clients.size} on the books")
             Spacer(Modifier.height(4.dp))
-            Text("CLIENTS", style = MaterialTheme.typography.headlineLarge)
+            Text("Clients", style = MaterialTheme.typography.headlineLarge)
             if (!state.isPro) Text(
                 "Free plan: ${state.clients.size} of ${Entitlements.FREE_CLIENTS} clients.",
                 style = MaterialTheme.typography.bodySmall,
@@ -309,12 +307,11 @@ fun ClientEditScreen(state: AppState, actions: Actions, clientId: Long, back: ()
     var notes by remember(clientId) { mutableStateOf(existing?.notes ?: "") }
     var showDelete by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp),
+    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = back) { Icon(Icons.Filled.ArrowBack, contentDescription = "Back") }
             Column {
-                Eyebrow("Directory")
                 Text(if (existing == null) "NEW CLIENT" else "EDIT CLIENT",
                     style = MaterialTheme.typography.headlineMedium)
             }

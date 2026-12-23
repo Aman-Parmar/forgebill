@@ -89,13 +89,12 @@ private fun MoreRow(icon: ImageVector, title: String, subtitle: String,
 
 @Composable
 fun MoreScreen(state: AppState, nav: (Route) -> Unit) {
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Spacer(Modifier.height(10.dp))
-            Eyebrow(state.profile.name.ifBlank { "HammerBill" })
             Spacer(Modifier.height(4.dp))
-            Text("TOOLBOX", style = MaterialTheme.typography.headlineLarge)
+            Text("Toolbox", style = MaterialTheme.typography.headlineLarge)
             Spacer(Modifier.height(8.dp))
         }
         item { MoreRow(Icons.Filled.Business, "Business profile",
@@ -160,7 +159,7 @@ fun ProfileScreen(state: AppState, actions: Actions, back: () -> Unit) {
         }
     }
 
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             ScreenHeader("Business profile", back)
@@ -287,7 +286,7 @@ fun SettingsScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back
     val notifPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()) { }
 
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             ScreenHeader("Settings", back)
@@ -376,6 +375,9 @@ fun SettingsScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back
                     }) { Text("Email $SUPPORT_EMAIL") }
                     Text("Version 1.0.0", style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Fonts: Archivo, IBM Plex Mono (SIL OFL 1.1).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Spacer(Modifier.height(24.dp))
@@ -395,7 +397,7 @@ fun PaywallScreen(state: AppState, actions: Actions, back: () -> Unit) {
         state.offers.firstOrNull { it.productId == id }?.priceText
             ?.ifBlank { fallback } ?: fallback
 
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -408,7 +410,7 @@ fun PaywallScreen(state: AppState, actions: Actions, back: () -> Unit) {
                     Column {
                         Column(Modifier.padding(20.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("PRO IS ACTIVE", style = MaterialTheme.typography.headlineSmall,
+                                Text("Pro is active", style = MaterialTheme.typography.headlineSmall,
                                     color = Hb.Paper)
                                 Spacer(Modifier.width(10.dp))
                                 ProBadge()
@@ -417,7 +419,6 @@ fun PaywallScreen(state: AppState, actions: Actions, back: () -> Unit) {
                             Text("Manage in Google Play. Records stay yours.",
                                 color = Hb.Paper.copy(alpha = 0.75f))
                         }
-                        HazardStripe()
                     }
                 }
             } else {
@@ -431,7 +432,6 @@ fun PaywallScreen(state: AppState, actions: Actions, back: () -> Unit) {
                                 color = Hb.Paper.copy(alpha = 0.78f),
                                 style = MaterialTheme.typography.bodyMedium)
                         }
-                        HazardStripe()
                     }
                 }
                 SectionTitle("Free vs Pro")
@@ -596,7 +596,6 @@ fun OnboardingScreen(state: AppState, actions: Actions, done: (Boolean) -> Unit)
                 Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 34.dp, bottom = 20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Eyebrow("Jobsite ledger", color = Hb.Safety)
                             Spacer(Modifier.height(8.dp))
                             Text("HAMMERBILL", style = MaterialTheme.typography.displaySmall,
                                 color = Hb.Paper)
@@ -610,13 +609,11 @@ fun OnboardingScreen(state: AppState, actions: Actions, done: (Boolean) -> Unit)
                         color = Hb.Paper.copy(alpha = 0.75f),
                         style = MaterialTheme.typography.bodyMedium)
                 }
-                HazardStripe()
             }
         }
         Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 20.dp)) {
-            Eyebrow("One minute")
             Spacer(Modifier.height(6.dp))
-            Text("SET UP YOUR BUSINESS", style = MaterialTheme.typography.headlineMedium)
+            Text("Set up your business", style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(18.dp))
             LabeledField("Business name", businessName, { businessName = it })
             Spacer(Modifier.height(12.dp))

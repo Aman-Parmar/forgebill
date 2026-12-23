@@ -24,7 +24,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import androidx.wear.compose.material3.Typography
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
@@ -90,9 +95,9 @@ fun WearApp(initial: WearState.Snapshot? = null) {
         } catch (e: Exception) { }
     }
 
-    MaterialTheme {
+    MaterialTheme(typography = WearTypography) {
         ScalingLazyColumn(
-            modifier = Modifier.fillMaxSize().background(Color.Black)
+            modifier = Modifier.fillMaxSize().background(Color(0xFF0B0D0F))
                 .padding(horizontal = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -100,13 +105,11 @@ fun WearApp(initial: WearState.Snapshot? = null) {
             item {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Spacer(Modifier.height(18.dp))
-                    Text("HAMMERBILL", style = MaterialTheme.typography.labelMedium,
-                        color = Color(0xFFFFC400), fontWeight = FontWeight.Black)
                     Text("OUTSTANDING", style = MaterialTheme.typography.labelSmall,
-                        color = Color.Gray)
+                        color = Color(0xFFFFC400))
                     Text(snapshot.outstandingText,
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Black, color = Color.White)
+                        fontWeight = FontWeight.Black, color = Color(0xFFF4F1E8))
                 }
             }
             val hasOpenTimer = snapshot.timerLabel.isNotBlank() || snapshot.timerRunning ||
@@ -115,14 +118,14 @@ fun WearApp(initial: WearState.Snapshot? = null) {
                 item {
                     Text("Watch timer is a Pro feature. Enable Pro in the phone app.",
                         textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.bodySmall, color = Color.LightGray)
+                        style = MaterialTheme.typography.bodySmall, color = Color(0xFFB9BEC4))
                 }
             }
             if (hasOpenTimer) {
                 item {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(snapshot.timerLabel.ifBlank { "Job timer" },
-                            style = MaterialTheme.typography.bodySmall, color = Color.LightGray)
+                            style = MaterialTheme.typography.bodySmall, color = Color(0xFFB9BEC4))
                         Text(if (snapshot.timerRunning) "● ON THE CLOCK" else "❚❚ PAUSED",
                             style = MaterialTheme.typography.labelSmall,
                             color = Color(0xFFFFC400), fontWeight = FontWeight.Black)
@@ -161,7 +164,7 @@ fun WearApp(initial: WearState.Snapshot? = null) {
                 // Free: no start button on the watch (phone timer stays free).
             } else if (pickingClient) {
                 item { Text("Start timer for", style = MaterialTheme.typography.bodySmall,
-                    color = Color.LightGray) }
+                    color = Color(0xFFB9BEC4)) }
                 items(snapshot.clients.ifEmpty { listOf(0L to "General job") }) { (id, name) ->
                     Button(onClick = {
                         send("start", id, if (id == 0L) "" else name, "")
@@ -191,10 +194,32 @@ fun WearApp(initial: WearState.Snapshot? = null) {
                 }
                 items(snapshot.todayJobs) { job ->
                     Text(job, style = MaterialTheme.typography.bodySmall,
-                        color = Color.LightGray, textAlign = TextAlign.Center)
+                        color = Color(0xFFB9BEC4), textAlign = TextAlign.Center)
                 }
             }
             item { Spacer(Modifier.height(20.dp)) }
         }
     }
 }
+
+
+// Archivo (OFL, subset; docs/licenses in phone repo) — same voice as phone.
+private val Archivo = FontFamily(
+    Font(R.font.archivo_regular, FontWeight.Normal),
+    Font(R.font.archivo_bold, FontWeight.Bold),
+)
+private val ArchivoExpanded = FontFamily(
+    Font(R.font.archivo_expanded_extrabold, FontWeight.ExtraBold),
+)
+private fun wstyle(f: FontFamily, w: FontWeight, size: Int, line: Int, ls: Float = 0f) =
+    TextStyle(fontFamily = f, fontWeight = w, fontSize = size.sp, lineHeight = line.sp,
+        letterSpacing = ls.sp, fontFeatureSettings = "tnum")
+private val WearTypography = Typography(
+    displayMedium = wstyle(ArchivoExpanded, FontWeight.ExtraBold, 40, 42, -0.8f),
+    titleLarge = wstyle(ArchivoExpanded, FontWeight.ExtraBold, 24, 28, -0.24f),
+    titleMedium = wstyle(Archivo, FontWeight.Bold, 16, 20),
+    bodyMedium = wstyle(Archivo, FontWeight.Normal, 15, 22),
+    bodySmall = wstyle(Archivo, FontWeight.Normal, 13, 19),
+    labelMedium = wstyle(Archivo, FontWeight.Bold, 12, 15, 0.96f),
+    labelSmall = wstyle(Archivo, FontWeight.Bold, 11, 14, 0.88f),
+)

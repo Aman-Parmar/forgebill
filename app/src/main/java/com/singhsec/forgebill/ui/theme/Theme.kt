@@ -10,7 +10,9 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import com.singhsec.forgebill.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -30,8 +32,8 @@ object Hb {
     val Paper = Color(0xFFF4F1E8)
     val PaperRaised = Color(0xFFFFFDF6)
     val PaperLine = Color(0xFFD8D2C2)
-    val Ink = Color(0xFF191C1F)
-    val InkSoft = Color(0xFF4C5257)
+    val Ink = Color(0xFF171A1D)
+    val InkSoft = Color(0xFF555B60)
     val Safety = Color(0xFFFFC400)
     val SafetyDeep = Color(0xFF8A6500)
     val StampGreen = Color(0xFF1E7A34)
@@ -73,8 +75,8 @@ private val DarkColors = darkColorScheme(
     tertiaryContainer = Color(0xFF3D3000), onTertiaryContainer = Color(0xFFFFE58A),
     error = Color(0xFFFF8A80), onError = Color(0xFF3B0A08),
     errorContainer = Color(0xFF5F1B16), onErrorContainer = Color(0xFFF9DEDC),
-    background = Hb.JobsiteBlack, onBackground = Color(0xFFF2EFE6),
-    surface = Color(0xFF14171A), onSurface = Color(0xFFF2EFE6),
+    background = Hb.JobsiteBlack, onBackground = Hb.Paper,
+    surface = Color(0xFF14171A), onSurface = Hb.Paper,
     surfaceVariant = Hb.SteelRaised, onSurfaceVariant = Color(0xFFB9BEC4),
     surfaceContainerLowest = Color.Black,
     surfaceContainerLow = Color(0xFF111417),
@@ -88,31 +90,55 @@ private val DarkColors = darkColorScheme(
 
 /** Squared plates. Nothing in HammerBill is a pill except a switch thumb. */
 private val HbShapes = Shapes(
-    extraSmall = RoundedCornerShape(2.dp),
-    small = RoundedCornerShape(3.dp),
-    medium = RoundedCornerShape(4.dp),
-    large = RoundedCornerShape(6.dp),
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(6.dp),
+    medium = RoundedCornerShape(8.dp),
+    large = RoundedCornerShape(8.dp),
     extraLarge = RoundedCornerShape(8.dp),
 )
 
-private val Sans = FontFamily.SansSerif
+/**
+ * Archivo (SIL OFL 1.1, docs/licenses/) — American grotesque, bundled subset.
+ * Width axis baked as instances for size/determinism: UI wdth 100 (400/700),
+ * display wdth 112 (800). IBM Plex Mono 500 for invoice numbers / IDs.
+ * Total font payload ~209KB. Numerals tabular everywhere via tnum.
+ */
+val HbArchivo = FontFamily(
+    Font(R.font.archivo_regular, FontWeight.Normal),
+    Font(R.font.archivo_bold, FontWeight.Bold),
+)
+val HbArchivoExpanded = FontFamily(
+    Font(R.font.archivo_expanded_extrabold, FontWeight.ExtraBold),
+)
+val HbPlexMono = FontFamily(
+    Font(R.font.plex_mono_medium, FontWeight.Medium),
+)
 
+private fun style(
+    family: FontFamily, weight: FontWeight, size: Int, line: Int, tracking: Float = 0f,
+) = TextStyle(
+    fontFamily = family, fontWeight = weight, fontSize = size.sp,
+    lineHeight = line.sp, letterSpacing = tracking.sp,
+    fontFeatureSettings = "tnum",
+)
+
+// Type scale per design spec. No fractional sizes.
 private val HbTypography = Typography(
-    displayLarge = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Black, fontSize = 57.sp, lineHeight = 60.sp, letterSpacing = (-1).sp),
-    displayMedium = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Black, fontSize = 45.sp, lineHeight = 48.sp, letterSpacing = (-0.8).sp),
-    displaySmall = TextStyle(fontFamily = Sans, fontWeight = FontWeight.ExtraBold, fontSize = 36.sp, lineHeight = 40.sp, letterSpacing = (-0.5).sp),
-    headlineLarge = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Black, fontSize = 32.sp, lineHeight = 36.sp, letterSpacing = (-0.5).sp),
-    headlineMedium = TextStyle(fontFamily = Sans, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, lineHeight = 32.sp, letterSpacing = (-0.4).sp),
-    headlineSmall = TextStyle(fontFamily = Sans, fontWeight = FontWeight.ExtraBold, fontSize = 23.sp, lineHeight = 27.sp, letterSpacing = (-0.3).sp),
-    titleLarge = TextStyle(fontFamily = Sans, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp, lineHeight = 25.sp),
-    titleMedium = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 22.sp),
-    titleSmall = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = 15.sp, lineHeight = 19.sp, letterSpacing = 0.2.sp),
-    bodyLarge = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Normal, fontSize = 16.sp, lineHeight = 23.sp),
-    bodyMedium = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Normal, fontSize = 14.5.sp, lineHeight = 20.sp),
-    bodySmall = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Normal, fontSize = 13.sp, lineHeight = 17.sp),
-    labelLarge = TextStyle(fontFamily = Sans, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp, lineHeight = 18.sp, letterSpacing = 0.8.sp),
-    labelMedium = TextStyle(fontFamily = Sans, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp, lineHeight = 15.sp, letterSpacing = 1.sp),
-    labelSmall = TextStyle(fontFamily = Sans, fontWeight = FontWeight.ExtraBold, fontSize = 10.5.sp, lineHeight = 13.sp, letterSpacing = 1.2.sp),
+    displayLarge = style(HbArchivoExpanded, FontWeight.ExtraBold, 52, 52, -1.04f),
+    displayMedium = style(HbArchivoExpanded, FontWeight.ExtraBold, 40, 42, -0.8f),
+    displaySmall = style(HbArchivoExpanded, FontWeight.ExtraBold, 32, 35, -0.64f),
+    headlineLarge = style(HbArchivoExpanded, FontWeight.ExtraBold, 24, 28, -0.24f),
+    headlineMedium = style(HbArchivo, FontWeight.Bold, 22, 26, -0.22f),
+    headlineSmall = style(HbArchivo, FontWeight.Bold, 20, 24, -0.2f),
+    titleLarge = style(HbArchivo, FontWeight.Bold, 18, 23),
+    titleMedium = style(HbArchivo, FontWeight.Bold, 16, 20),
+    titleSmall = style(HbArchivo, FontWeight.Bold, 15, 19),
+    bodyLarge = style(HbArchivo, FontWeight.Normal, 16, 23),
+    bodyMedium = style(HbArchivo, FontWeight.Normal, 15, 22),
+    bodySmall = style(HbArchivo, FontWeight.Normal, 13, 19),
+    labelLarge = style(HbArchivo, FontWeight.Bold, 14, 18, 1.12f),
+    labelMedium = style(HbArchivo, FontWeight.Bold, 12, 15, 0.96f),
+    labelSmall = style(HbArchivo, FontWeight.Bold, 11, 14, 0.88f),
 )
 
 @Composable

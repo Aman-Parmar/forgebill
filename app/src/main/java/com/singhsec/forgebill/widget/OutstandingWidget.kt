@@ -63,12 +63,12 @@ private fun WidgetBody(outstanding: String, overdue: String, timer: String) {
             .padding(16.dp)
             .clickable(actionStartActivity<MainActivity>())
     ) {
-        Text("HAMMERBILL · OUTSTANDING",
+        Text("Outstanding",
             style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold,
                 color = ColorProvider(Color(0xFFFFC400), Color(0xFFFFC400))))
         Text(outstanding, style = TextStyle(fontSize = 34.sp, fontWeight = FontWeight.Bold,
             color = ColorProvider(Color(0xFFF4F1E8), Color(0xFFF4F1E8))))
-        Text(overdue.uppercase(), style = TextStyle(fontSize = 12.sp,
+        Text(overdue, style = TextStyle(fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             color = ColorProvider(Color(0xFFFF8A80), Color(0xFFFF8A80))))
         Text(timer, style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold,

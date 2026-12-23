@@ -160,7 +160,7 @@ fun StatusStamp(status: String, modifier: Modifier = Modifier, large: Boolean = 
     Box(
         modifier = modifier
             .graphicsLayer {
-                rotationZ = -3.5f
+                rotationZ = -2f
                 scaleX = scale.value
                 scaleY = scale.value
             }
@@ -176,7 +176,7 @@ fun StatusStamp(status: String, modifier: Modifier = Modifier, large: Boolean = 
             color = color,
             fontWeight = FontWeight.Black,
             fontSize = if (large) 16.sp else 11.sp,
-            letterSpacing = 1.6.sp,
+            letterSpacing = if (large) 1.28.sp else 0.88.sp,
             maxLines = 1,
         )
     }
@@ -189,8 +189,8 @@ fun ProBadge() {
             .background(Hb.Safety, RoundedCornerShape(2.dp))
             .padding(horizontal = 7.dp, vertical = 3.dp),
     ) {
-        Text("PRO", color = Hb.Steel, fontWeight = FontWeight.Black,
-            fontSize = 10.sp, letterSpacing = 1.4.sp)
+        Text("PRO", color = Hb.Steel, fontWeight = FontWeight.Bold,
+            fontSize = 11.sp, letterSpacing = 0.88.sp)
     }
 }
 
@@ -210,9 +210,9 @@ fun LedgerCard(
     else containerColor
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(4.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(bg)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(4.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
     ) {
         if (accent != null) {
@@ -232,9 +232,9 @@ fun SteelPanel(
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(5.dp))
+            .clip(RoundedCornerShape(8.dp))
             .background(Hb.Steel)
-            .border(1.dp, Hb.SteelLine, RoundedCornerShape(5.dp)),
+            .border(1.dp, Hb.SteelLine, RoundedCornerShape(8.dp)),
     ) {
         CompositionLocalProvider(LocalContentColor provides Hb.Paper) {
             Box(Modifier.padding(contentPadding)) { content() }
@@ -251,9 +251,9 @@ fun PaperSheet(
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(3.dp))
+            .clip(RoundedCornerShape(6.dp))
             .background(Hb.PaperRaised)
-            .border(1.dp, Hb.PaperLine, RoundedCornerShape(3.dp)),
+            .border(1.dp, Hb.PaperLine, RoundedCornerShape(6.dp)),
     ) {
         Column {
             Box(Modifier.fillMaxWidth().height(7.dp).background(Hb.Safety))
@@ -722,6 +722,6 @@ fun TotalsBlock(
 @Composable
 fun DocNumber(number: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified) {
     Text(number, modifier = modifier, color = color, maxLines = 1,
-        style = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold,
+        style = TextStyle(fontFamily = com.singhsec.forgebill.ui.theme.HbPlexMono, fontWeight = FontWeight.Medium,
             fontSize = 13.sp, letterSpacing = 0.6.sp))
 }

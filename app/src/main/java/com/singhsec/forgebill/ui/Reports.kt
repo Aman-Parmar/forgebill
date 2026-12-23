@@ -45,7 +45,7 @@ fun ReportsScreen(state: AppState, nav: (Route) -> Unit, back: () -> Unit) {
     val currency = state.profile.currency
     val today = todayEpochDay()
     if (!state.isPro) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
             ScreenHeader("Reports", back)
             EmptyState("Reports are a Pro feature",
                 "Revenue, aging, tax, job profit. Export stays free.",
@@ -110,7 +110,7 @@ fun ReportsScreen(state: AppState, nav: (Route) -> Unit, back: () -> Unit) {
     }.sortedByDescending { it.third }
 
     val maxAging = aging.values.max().coerceAtLeast(1)
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             ScreenHeader("Reports", back)

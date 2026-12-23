@@ -151,7 +151,7 @@ fun DocEditorScreen(state: AppState, actions: Actions, docId: Long, kind: String
     }
 
     Box(Modifier.fillMaxSize()) {
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp),
         contentPadding = PaddingValues(bottom = 124.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
@@ -159,10 +159,15 @@ fun DocEditorScreen(state: AppState, actions: Actions, docId: Long, kind: String
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = back) { Icon(Icons.Filled.ArrowBack, contentDescription = "Back") }
                 Column(Modifier.weight(1f)) {
-                    Eyebrow((if (existing == null) "New work order" else "Edit work order") +
-                        (existing?.let { " · ${it.number}" } ?: ""))
-                    Text(if (isEstimate) "ESTIMATE" else "INVOICE",
+                    Text(
+                        (if (existing == null) "New " else "") +
+                            if (isEstimate) "estimate" else "invoice",
                         style = MaterialTheme.typography.headlineMedium, maxLines = 1)
+                    existing?.let {
+                        Text(it.number, style = MaterialTheme.typography.labelMedium,
+                            fontFamily = com.singhsec.forgebill.ui.theme.HbPlexMono,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
                 if (existing != null) StatusStamp(existing.status)
             }

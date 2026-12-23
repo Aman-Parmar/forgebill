@@ -163,7 +163,7 @@ fun HammerCommandBar(route: Route, onTab: (Route) -> Unit) {
                         modifier = Modifier.size(25.dp),
                         tint = if (selected) Hb.Safety else Hb.Paper.copy(alpha = 0.62f))
                     Spacer(Modifier.height(3.dp))
-                    Text(labelIcon.first.uppercase(), fontSize = 10.sp, letterSpacing = 1.sp,
+                    Text(labelIcon.first, fontSize = 11.sp, letterSpacing = 0.2.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = if (selected) Hb.Paper else Hb.Paper.copy(alpha = 0.62f),
                         maxLines = 1)

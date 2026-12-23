@@ -82,15 +82,14 @@ fun HomeScreen(state: AppState, nav: (Route) -> Unit) {
     val recent = state.documents.take(6)
 
     LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        Modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
             Spacer(Modifier.height(10.dp))
-            Eyebrow("Jobsite ledger · offline · no account")
             Spacer(Modifier.height(6.dp))
             Text(
-                state.profile.name.ifBlank { "HammerBill" }.uppercase(),
+                state.profile.name.ifBlank { "HammerBill" },
                 style = MaterialTheme.typography.headlineLarge,
                 maxLines = 2,
             )
@@ -125,9 +124,6 @@ fun HomeScreen(state: AppState, nav: (Route) -> Unit) {
                                 MoneyText(overdue, currency, bold = true,
                                     style = MaterialTheme.typography.titleLarge,
                                     color = if (overdue > 0) Color(0xFFFF8A80) else Hb.Paper)
-                                if (overdue > 0) Text("Tap to follow up",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Hb.Paper.copy(alpha = 0.6f))
                             }
                             Box(Modifier.width(1.dp).height(52.dp)
                                 .background(Hb.SteelLine))
@@ -142,7 +138,6 @@ fun HomeScreen(state: AppState, nav: (Route) -> Unit) {
                         }
                         Spacer(Modifier.height(18.dp))
                     }
-                    HazardStripe()
                 }
             }
 
@@ -315,14 +310,13 @@ fun DocumentsScreen(state: AppState, nav: (Route) -> Unit) {
             doc.clientName.lowercase().contains(q) || doc.jobLabel.lowercase().contains(q))
     }
     LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        Modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
             Spacer(Modifier.height(10.dp))
-            Eyebrow("${state.documents.size} on file")
             Spacer(Modifier.height(4.dp))
-            Text("WORK ORDERS", style = MaterialTheme.typography.headlineLarge)
+            Text("Work orders", style = MaterialTheme.typography.headlineLarge)
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(
                 value = query, onValueChange = { query = it },
