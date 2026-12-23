@@ -55,8 +55,8 @@ fun sampleState(): AppState {
         LineItem(10, 5, "Oven circuit install", 1000, 89000, taxBps = 825, sortOrder = 0),
     )
     val payments = listOf(
-        Payment(1, 3, 175000, today - 18, "Bank transfer"),
-        Payment(2, 5, 96342, today - 33, "Check"),
+        Payment(1, 3, 175230, today - 18, "Bank transfer"),
+        Payment(2, 5, 96343, today - 33, "Check"),
         Payment(3, 1, 50000, today - 3, "Bank transfer", "Deposit"),
     )
     val now = System.currentTimeMillis()
