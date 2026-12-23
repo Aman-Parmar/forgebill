@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -76,6 +79,20 @@ class QaComposeTest {
         }
     }
     private fun text(s: String) = rule.onNodeWithText(s, substring = true)
+
+    // AlertDialog window animation never idles under Robolectric, so dialog
+    // interactions invoke semantics actions directly instead of Espresso
+    // idle-waiting clicks. The callbacks under test are the real ones.
+    private fun clickAction(node: androidx.compose.ui.test.SemanticsNodeInteraction) {
+        node.fetchSemanticsNode().config
+            .getOrNull(SemanticsActions.OnClick)?.action?.invoke()
+        rule.mainClock.advanceTimeBy(500)
+    }
+    private fun setField(label: String, value: String) {
+        rule.onNodeWithContentDescription(label).fetchSemanticsNode().config
+            .getOrNull(SemanticsActions.SetText)?.action?.invoke(AnnotatedString(value))
+        rule.mainClock.advanceTimeBy(500)
+    }
 
     @Test fun onboardingSkipAndCreate() {
         var profile: BusinessProfile? = null
@@ -209,9 +226,11 @@ class QaComposeTest {
         rule.mainClock.autoAdvance = false
         text("RECORD PAYMENT").performScrollTo().performClick()
         rule.mainClock.advanceTimeBy(2000)
-        text("Record payment").assertIsDisplayed()
-        rule.onAllNodesWithText("Save")[0].performClick()
+        assertTrue(rule.onAllNodesWithText("Record payment", substring = true)
+            .fetchSemanticsNodes().isNotEmpty())
+        clickAction(rule.onAllNodesWithText("Save")[0])
         assertEquals(10000L, payment?.amountCents) // defaults to full balance
+        rule.mainClock.autoAdvance = true
         text("VOID").performScrollTo().performClick()
         assertEquals(DocStatus.VOID, status)
     }
@@ -248,8 +267,8 @@ class QaComposeTest {
         rule.mainClock.autoAdvance = false
         text("ADD EXPENSE").performClick()
         rule.mainClock.advanceTimeBy(2000)
-        rule.onNodeWithContentDescription("Amount").performTextInput("25.50")
-        rule.onAllNodesWithText("Save")[0].performClick()
+        setField("Amount", "25.50")
+        clickAction(rule.onAllNodesWithText("Save")[0])
         assertEquals(2550L, saved?.amountCents)
     }
 
@@ -261,9 +280,9 @@ class QaComposeTest {
         rule.mainClock.autoAdvance = false
         text("LOG TRIP").performClick()
         rule.mainClock.advanceTimeBy(2000)
-        rule.onNodeWithContentDescription("Odometer start").performTextInput("1000")
-        rule.onNodeWithContentDescription("Odometer end").performTextInput("1018.4")
-        rule.onAllNodesWithText("Save")[0].performClick()
+        setField("Odometer start", "1000")
+        setField("Odometer end", "1018.4")
+        clickAction(rule.onAllNodesWithText("Save")[0])
         assertEquals(18400L, saved?.milesMilli)
     }
 
@@ -275,8 +294,8 @@ class QaComposeTest {
         rule.mainClock.autoAdvance = false
         text("ADD ITEM").performClick()
         rule.mainClock.advanceTimeBy(2000)
-        rule.onNodeWithContentDescription("Name").performTextInput("Call-out fee")
-        rule.onAllNodesWithText("Save")[0].performClick()
+        setField("Name", "Call-out fee")
+        clickAction(rule.onAllNodesWithText("Save")[0])
         assertEquals("Call-out fee", savedName)
     }
 
