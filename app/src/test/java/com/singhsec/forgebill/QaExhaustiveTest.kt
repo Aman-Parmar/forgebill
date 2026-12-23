@@ -669,7 +669,8 @@ class QaExhaustiveTest {
         var estId = 0L
         actions.saveDocument(doc(0, kind = DocKind.ESTIMATE, status = DocStatus.DRAFT).copy(number = ""),
             listOf(line(0, 5000, id = 0))) { estId = it }
-        waitFor("estimate saved") { estId != 0L }
+        waitFor("estimate saved") { estId != 0L &&
+            vm.state.value.documents.any { it.id == estId } }
         assertEquals("EST-0001",
             vm.state.value.documents.first { it.id == estId }.number)
         // Duplicate: new number, draft, lines copied, payments not copied.
@@ -677,7 +678,8 @@ class QaExhaustiveTest {
         waitFor("payment") { vm.state.value.payments.size == 1 }
         var dupId = 0L
         actions.duplicateDocument(first) { dupId = it }
-        waitFor("duplicate") { dupId != 0L }
+        waitFor("duplicate") { dupId != 0L &&
+            vm.state.value.documents.any { it.id == dupId } }
         val dup = vm.state.value.documents.first { it.id == dupId }
         assertEquals("INV-0002", dup.number)
         assertEquals(DocStatus.DRAFT, dup.status)
@@ -686,7 +688,9 @@ class QaExhaustiveTest {
         var convId = 0L
         val est = vm.state.value.documents.first { it.id == estId }
         actions.convertEstimate(est) { convId = it }
-        waitFor("converted") { convId != 0L }
+        waitFor("converted") { convId != 0L &&
+            vm.state.value.documents.any { it.id == convId } &&
+            vm.state.value.documents.first { it.id == estId }.status == DocStatus.ACCEPTED }
         val conv = vm.state.value.documents.first { it.id == convId }
         assertEquals(DocKind.INVOICE, conv.kind); assertEquals("INV-0003", conv.number)
         assertEquals(DocStatus.ACCEPTED,
@@ -750,7 +754,8 @@ class QaExhaustiveTest {
         waitFor("mileage saved") { vm.state.value.mileage.size == 1 }
         var mInvId = 0L
         actions.addMileageToInvoice(vm.state.value.mileage) { mInvId = it }
-        waitFor("mileage invoiced") { mInvId > 0 }
+        waitFor("mileage invoiced") { mInvId > 0 &&
+            vm.state.value.documents.any { it.id == mInvId } }
         assertEquals(1288L, vm.state.value.documents.first { it.id == mInvId }
             .totals(vm.state.value.lines).totalCents)
         // Deleting that invoice unbills the trip again.
@@ -771,7 +776,8 @@ class QaExhaustiveTest {
         waitFor("recurring") { vm.state.value.recurring.size == 1 }
         var issuedId = 0L
         actions.issueRecurring(vm.state.value.recurring.single()) { issuedId = it }
-        waitFor("issued") { issuedId != 0L }
+        waitFor("issued") { issuedId != 0L &&
+            vm.state.value.documents.any { it.id == issuedId } }
         val issued = vm.state.value.documents.first { it.id == issuedId }
         assertEquals(DocStatus.DRAFT, issued.status)
         assertEquals(30000L, issued.totals(vm.state.value.lines).totalCents)
@@ -805,7 +811,8 @@ assertTrue(vm.state.value.profile.nextInvoiceNumber >= 42L)
         val proDoc = vm.state.value.documents.first().copy(templateId = 2)
         var editedId = 0L
         actions.saveDocument(proDoc, vm.state.value.linesFor(proDoc.id)) { editedId = it }
-        waitFor("edited") { editedId != 0L }
+        waitFor("edited") { editedId != 0L &&
+            vm.state.value.documents.firstOrNull { it.id == proDoc.id }?.templateId == 0 }
         assertFalse(vm.state.value.isPro)
         assertEquals(0, vm.state.value.documents.first { it.id == proDoc.id }.templateId)
         val csv = Export.invoicesCsv(vm.state.value.documents, vm.state.value.lines,
