@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.singhsec.forgebill"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.singhsec.forgebill"
