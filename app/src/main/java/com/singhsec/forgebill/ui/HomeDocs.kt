@@ -91,15 +91,20 @@ fun HomeScreen(state: AppState, nav: (Route) -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Button(onClick = { nav(Route.DocEdit(0, DocKind.INVOICE)) },
                     modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Filled.Add, contentDescription = null); Text(" Invoice")
+                    Icon(Icons.Filled.Add, contentDescription = null)
+                    Text(" Invoice", maxLines = 1, softWrap = false)
                 }
                 Button(onClick = { nav(Route.DocEdit(0, DocKind.ESTIMATE)) },
                     modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Filled.Add, contentDescription = null); Text(" Estimate")
+                    Icon(Icons.Filled.Add, contentDescription = null)
+                    Text(" Estimate", maxLines = 1, softWrap = false)
                 }
-                Button(onClick = { nav(Route.Timer) }, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null); Text(" Timer")
-                }
+            }
+            Spacer(Modifier.height(10.dp))
+            androidx.compose.material3.OutlinedButton(onClick = { nav(Route.Timer) },
+                modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                Text(" Job timer", maxLines = 1, softWrap = false)
             }
             state.openEntry?.let { entry ->
                 Spacer(Modifier.height(10.dp))

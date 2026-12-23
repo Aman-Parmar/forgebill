@@ -24,12 +24,8 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '9.9.3'
-      - name: Generate Gradle wrapper (until committed wrapper lands)
-        run: |
-          if [ ! -f gradlew ]; then gradle wrapper --gradle-version 9.9.3; fi
-          chmod +x gradlew
+      - name: Use committed Gradle wrapper
+        run: chmod +x gradlew && ./gradlew --version
       - name: Unit tests
         run: ./gradlew :app:testDebugUnitTest :wear:testDebugUnitTest --stacktrace
       - name: Lint
@@ -59,15 +55,6 @@ jobs:
           path: |
             app/build/outputs/roborazzi/**
             wear/build/outputs/roborazzi/**
-          if-no-files-found: warn
-      - name: Upload wrapper (for committing)
-        uses: actions/upload-artifact@v4
-        with:
-          name: gradle-wrapper
-          path: |
-            gradlew
-            gradlew.bat
-            gradle/wrapper/**
           if-no-files-found: warn
       - name: Upload AABs and reports
         if: always()
