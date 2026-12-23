@@ -104,8 +104,9 @@ fun LabeledField(label: String, value: String, onChange: (String) -> Unit,
 fun MoneyField(label: String, cents: Long, onChange: (Long) -> Unit, modifier: Modifier = Modifier) {
     var text by remember(cents) { mutableStateOf(if (cents == 0L) "" else Money.formatPlain(cents)) }
     OutlinedTextField(value = text,
-        onValueChange = { text = it; Money.parseToCents(it)?.let(onChange)
-            ?: if (it.isBlank()) onChange(0) },
+        onValueChange = { text = it
+            val parsed = Money.parseToCents(it)
+            if (parsed != null) onChange(parsed) else if (it.isBlank()) onChange(0) },
         label = { Text(label) }, prefix = { Text("$") },
         modifier = modifier.fillMaxWidth(), singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
@@ -113,7 +114,7 @@ fun MoneyField(label: String, cents: Long, onChange: (Long) -> Unit, modifier: M
 
 @Composable
 fun PickerField(label: String, value: String, options: List<String>,
-                onPick: (Int) -> Unit, modifier: Modifier = Modifier) {
+                modifier: Modifier = Modifier, onPick: (Int) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box(modifier) {
         OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) {

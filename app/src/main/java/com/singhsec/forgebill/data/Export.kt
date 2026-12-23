@@ -14,7 +14,7 @@ import org.json.JSONObject
 /** CSV for the accountant + full JSON backup. Always free, never gated. */
 object Export {
     private fun csvCell(s: String): String =
-        if (s.any { it == ',' || it == '"' || it == '\n' }) """ + s.replace(""", """") + """ else s
+        if (s.any { it == ',' || it == '"' || it == '\n' }) '"' + s.replace("\"", "\"\"") + '"' else s
 
     fun invoicesCsv(docs: List<Document>, lines: List<LineItem>, payments: List<Payment>): String {
         val sb = StringBuilder()
