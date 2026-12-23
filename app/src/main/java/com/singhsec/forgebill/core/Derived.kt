@@ -37,7 +37,9 @@ fun Document.effectiveStatus(lines: List<LineItem>, payments: List<Payment>, tod
     // total was edited up) must derive back to partial/overdue/sent below.
     if (dueEpochDay in 1 until today) return DocStatus.OVERDUE
     if (paidCents(payments) > 0) return DocStatus.PARTIAL
-    return status
+    // Stored PAID/PARTIAL/OVERDUE are derived states; with nothing paid and
+    // not overdue the document is simply sent.
+    return if (status == DocStatus.SENT) status else DocStatus.SENT
 }
 
 /** Outstanding in ONE currency — never sum across currencies. */
