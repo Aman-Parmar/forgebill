@@ -309,8 +309,8 @@ fun MileageScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back:
                 TextButton(onClick = {
                     val start = (parseQtyMilli(startOdo) ?: 0).coerceAtLeast(0)
                     val end = (parseQtyMilli(endOdo) ?: 0).coerceAtLeast(0)
-                    val driven = if (end > start) end - start
-                        else (parseQtyMilli(miles) ?: 0).coerceAtLeast(0)
+                    val driven = TimerMath.drivenMilesMilli(
+                        start, end, parseQtyMilli(miles) ?: 0)
                     if (driven > 0) actions.saveMileage(Mileage(epochDay = day,
                         clientId = clientId, clientName = clientName, jobLabel = job,
                         startOdoMilli = start, endOdoMilli = end, milesMilli = driven,

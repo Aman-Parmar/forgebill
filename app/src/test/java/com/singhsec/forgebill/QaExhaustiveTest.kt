@@ -324,6 +324,10 @@ class QaExhaustiveTest {
         assertEquals(0L, TimerMath.amountCents(0, 7500))
         assertEquals("0m", TimerMath.durationText(0))
         assertEquals(70L, TimerMath.mileageCents(1000, 70))
+        assertEquals(18400L, TimerMath.drivenMilesMilli(1000000, 1018400, 0))
+        assertEquals(5000L, TimerMath.drivenMilesMilli(1000, 1000, 5000))
+        assertEquals(0L, TimerMath.drivenMilesMilli(-100, 0, -5))
+        assertEquals(0L, TimerMath.drivenMilesMilli(2000, 1000, 0))
         assertEquals(0L, TimerMath.mileageCents(0, 70))
     }
 

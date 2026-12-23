@@ -169,6 +169,13 @@ object TimerMath {
         }
     }
 
+    /** Odometer difference wins; direct miles otherwise. Never negative. */
+    fun drivenMilesMilli(startOdoMilli: Long, endOdoMilli: Long, milesMilli: Long): Long {
+        val start = startOdoMilli.coerceAtLeast(0)
+        val end = endOdoMilli.coerceAtLeast(0)
+        return if (end > start) end - start else milesMilli.coerceAtLeast(0)
+    }
+
     fun mileageCents(milesMilli: Long, ratePerMileCents: Long): Long =
         BigDecimal(milesMilli).multiply(BigDecimal(ratePerMileCents))
             .divide(BigDecimal(1000), 0, RoundingMode.HALF_UP).toLong()
