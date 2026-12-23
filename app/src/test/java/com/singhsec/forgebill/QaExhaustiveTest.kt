@@ -746,7 +746,9 @@ class QaExhaustiveTest {
         Thread.sleep(300); shadowOf(Looper.getMainLooper()).idle()
         assertEquals(0L, invId); assertTrue(vm.state.value.documents.isEmpty())
         actions.addTimeToInvoice(listOf(entry, entry)) { invId = it } // dupes deduped
-        waitFor("time invoiced") { invId > 0 }
+        waitFor("time invoiced") { invId > 0 &&
+            vm.state.value.documents.any { it.id == invId } &&
+            vm.state.value.linesFor(invId).isNotEmpty() }
         val inv = vm.state.value.documents.single()
         // 47 min at 15-min increment = 60 billable min at $95 = $95.00.
         assertEquals(9500L, inv.totals(vm.state.value.lines).totalCents)
@@ -759,7 +761,8 @@ class QaExhaustiveTest {
         var mInvId = 0L
         actions.addMileageToInvoice(vm.state.value.mileage) { mInvId = it }
         waitFor("mileage invoiced") { mInvId > 0 &&
-            vm.state.value.documents.any { it.id == mInvId } }
+            vm.state.value.documents.any { it.id == mInvId } &&
+            vm.state.value.linesFor(mInvId).isNotEmpty() }
         assertEquals(1288L, vm.state.value.documents.first { it.id == mInvId }
             .totals(vm.state.value.lines).totalCents)
         // Deleting that invoice unbills the trip again.
