@@ -14,8 +14,7 @@ import org.json.JSONObject
 /** CSV for the accountant + full JSON backup. Always free, never gated. */
 object Export {
     private fun csvCell(s: String): String =
-        if (s.any { it == ',' || it == '"' || it == '
-' }) """ + s.replace(""", """") + """ else s
+        if (s.any { it == ',' || it == '"' || it == '\n' }) """ + s.replace(""", """") + """ else s
 
     fun invoicesCsv(docs: List<Document>, lines: List<LineItem>, payments: List<Payment>): String {
         val sb = StringBuilder()
@@ -36,8 +35,7 @@ object Export {
     }
 
     fun expensesCsv(expenses: List<Expense>): String {
-        val sb = StringBuilder("Date,Category,Vendor,Amount,Job,Notes
-")
+        val sb = StringBuilder("Date,Category,Vendor,Amount,Job,Notes\n")
         for (e in expenses.sortedBy { it.epochDay }) {
             sb.appendLine(listOf(formatDayIso(e.epochDay), e.category, e.vendor,
                 Money.formatPlain(e.amountCents), e.jobLabel, e.notes)
@@ -48,8 +46,7 @@ object Export {
 
     fun paymentsCsv(payments: List<Payment>, docs: List<Document>): String {
         val byId = docs.associateBy { it.id }
-        val sb = StringBuilder("Date,Invoice,Client,Method,Amount,Note
-")
+        val sb = StringBuilder("Date,Invoice,Client,Method,Amount,Note\n")
         for (p in payments.sortedBy { it.epochDay }) {
             val d = byId[p.docId]
             sb.appendLine(listOf(formatDayIso(p.epochDay), d?.number ?: "", d?.clientName ?: "",

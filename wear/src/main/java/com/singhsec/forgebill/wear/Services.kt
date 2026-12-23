@@ -41,13 +41,17 @@ class TileService : Material3TileService() {
                 TimelineBuilders.Timeline.Builder()
                     .addTimelineEntry(
                         TimelineBuilders.TimelineEntry.Builder()
-                            .setLayout(primaryLayout(
-                                titleSlot = { text("HammerBill".layoutString) },
-                                mainSlot = {
-                                    text("Outstanding ${snapshot.outstandingText}".layoutString)
-                                },
-                                bottomSlot = { text(timerLine.layoutString) },
-                            ))
+                            .setLayout(
+                                LayoutElementBuilders.Layout.Builder()
+                                    .setRoot(primaryLayout(
+                                        titleSlot = { text("HammerBill".layoutString) },
+                                        mainSlot = {
+                                            text("Outstanding ${snapshot.outstandingText}".layoutString)
+                                        },
+                                        bottomSlot = { text(timerLine.layoutString) },
+                                    ))
+                                    .build()
+                            )
                             .build()
                     ).build()
             )

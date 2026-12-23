@@ -183,8 +183,7 @@ object PdfGenerator {
 
     private fun wrapText(text: String, maxChars: Int): List<String> {
         val out = mutableListOf<String>()
-        for (paragraph in text.split("
-")) {
+        for (paragraph in text.split("\n")) {
             var line = ""
             for (word in paragraph.split(" ")) {
                 if ((line + " " + word).trim().length > maxChars && line.isNotEmpty()) {

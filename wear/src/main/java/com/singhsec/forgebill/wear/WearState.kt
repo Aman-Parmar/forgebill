@@ -20,10 +20,8 @@ object WearState {
     fun save(context: Context, s: Snapshot) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString("outstanding", s.outstandingText)
-            .putString("clients", s.clients.joinToString("
-") { "${it.first}|${it.second}" })
-            .putString("jobs", s.todayJobs.joinToString("
-"))
+            .putString("clients", s.clients.joinToString("\n") { "${it.first}|${it.second}" })
+            .putString("jobs", s.todayJobs.joinToString("\n"))
             .putBoolean("isPro", s.isPro)
             .putBoolean("timerRunning", s.timerRunning)
             .putLong("timerElapsed", s.timerElapsedSec)
@@ -36,14 +34,12 @@ object WearState {
         val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         return Snapshot(
             outstandingText = p.getString("outstanding", "$0") ?: "$0",
-            clients = (p.getString("clients", "") ?: "").split("
-")
+            clients = (p.getString("clients", "") ?: "").split("\n")
                 .filter { it.contains("|") }
                 .map { it.substringBefore("|").toLongOrNull()?.let { id ->
                     id to it.substringAfter("|") } }
                 .filterNotNull(),
-            todayJobs = (p.getString("jobs", "") ?: "").split("
-").filter { it.isNotBlank() },
+            todayJobs = (p.getString("jobs", "") ?: "").split("\n").filter { it.isNotBlank() },
             isPro = p.getBoolean("isPro", false),
             timerRunning = p.getBoolean("timerRunning", false),
             timerElapsedSec = p.getLong("timerElapsed", 0),

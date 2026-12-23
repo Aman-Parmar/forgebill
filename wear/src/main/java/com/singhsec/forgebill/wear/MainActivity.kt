@@ -108,8 +108,7 @@ fun WearApp(initial: WearState.Snapshot? = null) {
             }
             if (!snapshot.isPro && initial == null) {
                 item {
-                    Text("Watch timer is a Pro feature.
-Enable Pro in the phone app.",
+                    Text("Watch timer is a Pro feature. Enable Pro in the phone app.",
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.bodySmall, color = Color.LightGray)
                 }
