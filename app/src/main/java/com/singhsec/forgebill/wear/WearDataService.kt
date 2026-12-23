@@ -46,17 +46,9 @@ class WearDataService : WearableListenerService() {
                         rateCents = settings.hourlyRateCents))
                 }
             }
-            "pause" -> dao.openTimeEntry()?.let {
-                dao.updateTime(it.copy(
-                    accumulatedSeconds = it.elapsedSeconds(now), runningSinceMs = 0))
-            }
-            "resume" -> dao.openTimeEntry()?.let {
-                dao.updateTime(it.copy(runningSinceMs = now))
-            }
-            "stop" -> dao.openTimeEntry()?.let {
-                dao.updateTime(it.copy(endMs = now,
-                    accumulatedSeconds = it.elapsedSeconds(now), runningSinceMs = 0))
-            }
+            "pause" -> dao.openTimeEntry()?.let { dao.updateTime(it.paused(now)) }
+            "resume" -> dao.openTimeEntry()?.let { dao.updateTime(it.resumed(now)) }
+            "stop" -> dao.openTimeEntry()?.let { dao.updateTime(it.stopped(now)) }
         }
     }
 }

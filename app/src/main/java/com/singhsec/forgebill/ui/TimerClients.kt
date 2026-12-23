@@ -160,7 +160,7 @@ fun TimerScreen(state: AppState, actions: Actions, nav: (Route) -> Unit) {
             }
             SectionTitle("Time entries")
             if (unbilled.isNotEmpty()) {
-                val chosen = finished.filter { it.id in selected }
+                val chosen = finished.filter { it.id in selected && it.billedDocId == 0L }
                 HammerButton(onClick = {
                     if (chosen.isNotEmpty()) {
                         if (!Entitlements.canCreateInvoice(state.isPro,
@@ -264,11 +264,10 @@ fun ClientsScreen(state: AppState, actions: Actions, nav: (Route) -> Unit) {
         }
         items(clients, key = { it.id }) { client ->
             val clientDocs = state.documents.filter { it.clientId == client.id }
-            val owed = clientDocs.filter {
-                it.kind == com.singhsec.forgebill.data.DocKind.INVOICE
-            }.sumOf {
-                it.balanceCents(state.lines, state.payments).coerceAtLeast(0)
-            }
+            val owed = com.singhsec.forgebill.core.clientOwedCents(
+                state.documents, state.lines, state.payments,
+                com.singhsec.forgebill.core.todayEpochDay(), client.id,
+                state.profile.currency)
             LedgerCard(Modifier.fillMaxWidth(), onClick = { nav(Route.ClientEdit(client.id)) },
                 contentPadding = PaddingValues(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

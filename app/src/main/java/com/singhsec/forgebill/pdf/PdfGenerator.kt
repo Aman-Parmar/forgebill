@@ -135,15 +135,19 @@ object PdfGenerator {
             c.drawText(ellipsize(profile.name.ifBlank { "Your Business" }, paint(20f, true, ink), 300f),
                 textX, y, paint(20f, true, ink))
             var ly = y + 16f
-            val profileLines = wrapText(profile.address, 44) + listOf(profile.email, profile.phone,
-                if (profile.taxId.isNotBlank()) "Tax ID: ${profile.taxId}" else "")
+            // Cap the header block so a long address cannot push the table
+            // and totals off the page.
+            val profileLines = wrapText(profile.address, 44).take(3) +
+                listOf(profile.email, profile.phone,
+                    if (profile.taxId.isNotBlank()) "Tax ID: ${profile.taxId}" else "")
+                    .map { ellipsize(it, paint(10f, color = gray), 280f) }
             for (line in profileLines) {
                 if (line.isNotBlank()) { c.drawText(line, textX, ly, paint(10f, color = gray)); ly += 13f }
             }
             val title = if (doc.kind == DocKind.ESTIMATE) "ESTIMATE" else "INVOICE"
             c.drawText(title, W - M, y, paint(24f, true,
                 if (template == 2) ink else amber, Paint.Align.RIGHT))
-            c.drawText(doc.number, W - M, y + 20f, paint(12f, true, ink, Paint.Align.RIGHT))
+            c.drawText(ellipsize(doc.number, paint(12f, true, ink), 200f), W - M, y + 20f, paint(12f, true, ink, Paint.Align.RIGHT))
             y = maxOf(ly, y + 44f) + 18f
             if (template == 0) {
                 val rule = Paint().apply { color = amber; strokeWidth = 2.5f }

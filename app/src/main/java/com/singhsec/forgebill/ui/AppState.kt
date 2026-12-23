@@ -29,11 +29,16 @@ data class AppState(
     val offers: List<ProductOffer> = emptyList(),
     val billingMessage: String? = null,
     val loaded: Boolean = false,
+    val settingsLoaded: Boolean = false,
 ) {
     val openEntry: TimeEntry? get() = timeEntries.firstOrNull { it.isOpen }
     fun linesFor(docId: Long) = lines.filter { it.docId == docId }.sortedBy { it.sortOrder }
-    fun invoicesThisMonth(today: Long): Int {
-        val date = java.time.LocalDate.ofEpochDay(today)
+    fun invoicesThisMonth(today: Long): Int = invoicesInMonthOf(today)
+
+    /** Free-limit count for the month an invoice is issued in (backdating
+     *  into an earlier month counts against that month, not today's). */
+    fun invoicesInMonthOf(day: Long): Int {
+        val date = java.time.LocalDate.ofEpochDay(day)
         val from = date.withDayOfMonth(1).toEpochDay()
         val to = date.withDayOfMonth(date.lengthOfMonth()).toEpochDay()
         return documents.count {

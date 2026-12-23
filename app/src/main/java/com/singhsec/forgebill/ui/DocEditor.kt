@@ -116,6 +116,8 @@ fun DocEditorScreen(state: AppState, actions: Actions, docId: Long, kind: String
             val tax = parsePercentBps(l.taxPct.ifBlank { "0" })
             if (tax == null || tax !in 0..10000) {
                 error = "Tax % must be between 0% and 100%."; return }
+            if (qty > 100_000_000L || l.rateCents > 10_000_000_000L) {
+                error = "Line amount for \"${l.description.trim()}\" is too large."; return }
         }
         val invDisc = parsePercentBps(discountPct.ifBlank { "0" })
         if (invDisc == null || invDisc !in 0..10000) {
@@ -127,7 +129,7 @@ fun DocEditorScreen(state: AppState, actions: Actions, docId: Long, kind: String
             error = if (isEstimate) "Valid-until date is before the issue date."
                 else "Due date is before the issue date."; return }
         if (existing == null && !isEstimate &&
-            !Entitlements.canCreateInvoice(state.isPro, state.invoicesThisMonth(todayEpochDay()))) {
+            !Entitlements.canCreateInvoice(state.isPro, state.invoicesInMonthOf(issueDay))) {
             nav(Route.Paywall); return
         }
         val doc = (existing ?: Document(kind = kind)).copy(

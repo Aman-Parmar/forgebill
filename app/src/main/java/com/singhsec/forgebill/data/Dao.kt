@@ -31,7 +31,7 @@ interface HammerBillDao {
     @Delete suspend fun deleteDocument(d: Document)
     @Query("SELECT COUNT(*) FROM documents WHERE kind='INVOICE' AND issueEpochDay >= :fromDay AND issueEpochDay <= :toDay")
     suspend fun invoiceCountBetween(fromDay: Long, toDay: Long): Int
-    @Query("SELECT * FROM documents WHERE kind='INVOICE' AND status IN ('SENT','PARTIAL','OVERDUE')")
+    @Query("SELECT * FROM documents WHERE kind='INVOICE' AND status IN ('SENT','PARTIAL','OVERDUE','PAID')")
     suspend fun openInvoices(): List<Document>
 
     @Query("SELECT * FROM line_items ORDER BY docId, sortOrder") fun lines(): Flow<List<LineItem>>

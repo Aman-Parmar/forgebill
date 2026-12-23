@@ -20,8 +20,10 @@ object WearState {
     fun save(context: Context, s: Snapshot) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString("outstanding", s.outstandingText)
-            .putString("clients", s.clients.joinToString("\n") { "${it.first}|${it.second}" })
-            .putString("jobs", s.todayJobs.joinToString("\n"))
+            .putString("clients", s.clients.joinToString("\n") {
+                "${it.first}|${it.second.replace(Regex("[\\r\\n]"), " ")}" })
+            .putString("jobs", s.todayJobs.joinToString("\n") {
+                it.replace(Regex("[\\r\\n]"), " ") })
             .putBoolean("isPro", s.isPro)
             .putBoolean("timerRunning", s.timerRunning)
             .putLong("timerElapsed", s.timerElapsedSec)

@@ -87,3 +87,54 @@ fun bpsText(bps: Int): String {
     return if (frac == 0) "$sign$whole"
     else "$sign$whole.${frac.toString().padStart(2, '0').trimEnd('0')}"
 }
+
+/** Owed by one client: open invoices only, one currency only. */
+fun clientOwedCents(docs: List<Document>, lines: List<LineItem>, payments: List<Payment>,
+                    today: Long, clientId: Long, currency: String): Long =
+    docs.filter { it.clientId == clientId && it.currency == currency &&
+        it.effectiveStatus(lines, payments, today) in
+            setOf(DocStatus.SENT, DocStatus.PARTIAL, DocStatus.OVERDUE) }
+        .sumOf { it.balanceCents(lines, payments).coerceAtLeast(0) }
+
+/** Payments received this month on real (non-draft, non-void) invoices, one currency. */
+fun paidThisMonthCents(docs: List<Document>, payments: List<Payment>,
+                       monthStart: Long, today: Long, currency: String): Long {
+    val ids = docs.filter { it.kind == DocKind.INVOICE && it.currency == currency &&
+        it.status != DocStatus.VOID && it.status != DocStatus.DRAFT }
+        .map { it.id }.toSet()
+    return payments.filter { it.docId in ids && it.epochDay in monthStart..today }
+        .sumOf { it.amountCents }
+}
+
+/** Documents list search + filter. Outstanding/overdue/paid are invoice-only. */
+fun matchesDocumentFilter(doc: Document, lines: List<LineItem>, payments: List<Payment>,
+                          today: Long, filter: String, query: String): Boolean {
+    val status = doc.effectiveStatus(lines, payments, today)
+    val matchesFilter = when (filter) {
+        "Invoices" -> doc.kind == DocKind.INVOICE
+        "Estimates" -> doc.kind == DocKind.ESTIMATE
+        "Outstanding" -> doc.kind == DocKind.INVOICE &&
+            status in setOf(DocStatus.SENT, DocStatus.PARTIAL, DocStatus.OVERDUE)
+        "Overdue" -> doc.kind == DocKind.INVOICE && status == DocStatus.OVERDUE
+        "Paid" -> doc.kind == DocKind.INVOICE && status == DocStatus.PAID
+        "Drafts" -> status == DocStatus.DRAFT
+        else -> true
+    }
+    val q = query.trim().lowercase()
+    return matchesFilter && (q.isEmpty() || doc.number.lowercase().contains(q) ||
+        doc.clientName.lowercase().contains(q) || doc.jobLabel.lowercase().contains(q))
+}
+
+/** Reminder selection (worker + tests share this). */
+fun overdueInvoices(docs: List<Document>, lines: List<LineItem>,
+                    payments: List<Payment>, today: Long): List<Document> =
+    docs.filter { it.effectiveStatus(lines, payments, today) == DocStatus.OVERDUE }
+
+fun dueSoonInvoices(docs: List<Document>, lines: List<LineItem>, payments: List<Payment>,
+                    today: Long, daysBeforeDue: Int): List<Document> =
+    docs.filter {
+        it.dueEpochDay in today..(today + daysBeforeDue.coerceAtLeast(0)) &&
+            it.effectiveStatus(lines, payments, today) in
+                setOf(DocStatus.SENT, DocStatus.PARTIAL) &&
+            it.balanceCents(lines, payments) > 0
+    }

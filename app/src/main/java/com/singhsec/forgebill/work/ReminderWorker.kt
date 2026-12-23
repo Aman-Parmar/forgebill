@@ -19,9 +19,7 @@ import com.singhsec.forgebill.MainActivity
 import com.singhsec.forgebill.R
 import com.singhsec.forgebill.core.Money
 import com.singhsec.forgebill.core.balanceCents
-import com.singhsec.forgebill.core.effectiveStatus
 import com.singhsec.forgebill.core.todayEpochDay
-import com.singhsec.forgebill.data.DocStatus
 import com.singhsec.forgebill.data.HammerBillDatabase
 import com.singhsec.forgebill.data.SettingsStore
 import kotlinx.coroutines.flow.first
@@ -45,22 +43,22 @@ class ReminderWorker(context: Context, params: WorkerParameters) :
         val profile = dao.profileOnce()
         val currency = profile?.currency ?: "USD"
 
-        val overdue = docs.filter { it.effectiveStatus(lines, payments, today) == DocStatus.OVERDUE }
+        val overdue = com.singhsec.forgebill.core.overdueInvoices(docs, lines, payments, today)
         if (overdue.isNotEmpty()) {
             val total = overdue.filter { it.currency == currency }
                 .sumOf { it.balanceCents(lines, payments).coerceAtLeast(0) }
+            // Only quote an amount when every overdue invoice is in that
+            // currency; never present a partial sum as the whole.
+            val amount = if (overdue.all { it.currency == currency })
+                " · ${Money.format(total, currency)} outstanding" else ""
             notify(
                 1001, "Invoices overdue",
-                "${overdue.size} invoice(s) overdue · ${Money.format(total, currency)} outstanding. " +
+                "${overdue.size} invoice(s) overdue$amount. " +
                     "Open HammerBill to follow up."
             )
         }
-        val dueSoon = docs.filter {
-            it.dueEpochDay in today..(today + settings.reminderDaysBeforeDue) &&
-                it.effectiveStatus(lines, payments, today) in
-                    setOf(DocStatus.SENT, DocStatus.PARTIAL) &&
-                it.balanceCents(lines, payments) > 0
-        }
+        val dueSoon = com.singhsec.forgebill.core.dueSoonInvoices(
+            docs, lines, payments, today, settings.reminderDaysBeforeDue)
         if (dueSoon.isNotEmpty()) {
             notify(1002, "Invoices due soon",
                 "${dueSoon.size} invoice(s) due within ${settings.reminderDaysBeforeDue} days.")

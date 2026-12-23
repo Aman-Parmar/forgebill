@@ -119,6 +119,17 @@ data class TimeEntry(
         accumulatedSeconds + if (runningSinceMs > 0) ((nowMs - runningSinceMs) / 1000).coerceAtLeast(0) else 0
     val isRunning: Boolean get() = runningSinceMs > 0
     val isOpen: Boolean get() = endMs == 0L
+
+    /** Idempotent transitions: a repeated pause/resume never loses time. */
+    fun paused(nowMs: Long): TimeEntry =
+        if (!isOpen || !isRunning) this
+        else copy(accumulatedSeconds = elapsedSeconds(nowMs), runningSinceMs = 0)
+    fun resumed(nowMs: Long): TimeEntry =
+        if (!isOpen || isRunning) this else copy(runningSinceMs = nowMs)
+    fun stopped(nowMs: Long): TimeEntry =
+        if (!isOpen) this
+        else copy(endMs = nowMs, accumulatedSeconds = elapsedSeconds(nowMs),
+            runningSinceMs = 0)
 }
 
 @Entity(tableName = "expenses")

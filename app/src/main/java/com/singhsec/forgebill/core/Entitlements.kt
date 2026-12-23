@@ -13,7 +13,7 @@ object Entitlements {
         isPro || clientCount < FREE_CLIENTS
 
     fun canUseTemplate(isPro: Boolean, templateId: Int): Boolean =
-        isPro || templateId < FREE_TEMPLATES
+        isPro || templateId in 0 until FREE_TEMPLATES
 
     fun canUseProFeature(isPro: Boolean): Boolean = isPro
 }

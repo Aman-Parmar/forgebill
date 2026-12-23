@@ -215,8 +215,10 @@ fun ProfileScreen(state: AppState, actions: Actions, back: () -> Unit) {
             SectionTitle("PDF")
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("Classic", "Modern", "Minimal").forEachIndexed { i, label ->
-                    LedgerFilterChip(selected = templateId == i, onClick = { templateId = i },
-                        label = { Text(label) })
+                    LedgerFilterChip(selected = templateId == i, onClick = {
+                        if (com.singhsec.forgebill.core.Entitlements
+                                .canUseTemplate(state.isPro, i)) templateId = i
+                    }, label = { Text(label) })
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -231,9 +233,10 @@ fun ProfileScreen(state: AppState, actions: Actions, back: () -> Unit) {
                     phone = phone.trim(), address = address.trim(), taxId = taxId.trim(),
                     logoPath = logoPath, currency = currency,
                     invoicePrefix = invoicePrefix, estimatePrefix = estimatePrefix,
-                    nextInvoiceNumber = nextInvoice.toLongOrNull() ?: p.nextInvoiceNumber,
+                    nextInvoiceNumber = (nextInvoice.toLongOrNull()
+                        ?: p.nextInvoiceNumber).coerceAtLeast(1),
                     defaultTaxName = taxName.ifBlank { "Tax" },
-                    defaultTaxBps = parsePercentBps(taxPct) ?: 0,
+                    defaultTaxBps = (parsePercentBps(taxPct) ?: 0).coerceIn(0, 10000),
                     taxInclusive = taxInclusive,
                     paymentInstructions = paymentInstructions,
                     defaultTerms = terms, templateId = templateId))

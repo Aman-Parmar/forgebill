@@ -69,13 +69,10 @@ fun HomeScreen(state: AppState, nav: (Route) -> Unit) {
     val outstanding = outstandingCents(state.documents, state.lines, state.payments, today, currency)
     val overdue = overdueCents(state.documents, state.lines, state.payments, today, currency)
     val monthStart = java.time.LocalDate.ofEpochDay(today).withDayOfMonth(1).toEpochDay()
-    val currencyDocIds = state.documents.filter { it.currency == currency }
-        .map { it.id }.toSet()
-    val paidThisMonth = state.payments.filter {
-        it.docId in currencyDocIds && it.epochDay in monthStart..today
-    }.sumOf { it.amountCents }
+    val paidThisMonth = com.singhsec.forgebill.core.paidThisMonthCents(
+        state.documents, state.payments, monthStart, today, currency)
     val openCount = state.documents.count { doc ->
-        doc.kind == DocKind.INVOICE &&
+        doc.kind == DocKind.INVOICE && doc.currency == currency &&
             doc.effectiveStatus(state.lines, state.payments, today) in
             setOf(DocStatus.SENT, DocStatus.PARTIAL, DocStatus.OVERDUE)
     }
@@ -295,19 +292,8 @@ fun DocumentsScreen(state: AppState, nav: (Route) -> Unit) {
     val today = todayEpochDay()
     val filters = listOf("All", "Invoices", "Estimates", "Outstanding", "Overdue", "Paid", "Drafts")
     val docs = state.documents.filter { doc ->
-        val status = doc.effectiveStatus(state.lines, state.payments, today)
-        val matchesFilter = when (filter) {
-            "Invoices" -> doc.kind == DocKind.INVOICE
-            "Estimates" -> doc.kind == DocKind.ESTIMATE
-            "Outstanding" -> status in setOf(DocStatus.SENT, DocStatus.PARTIAL, DocStatus.OVERDUE)
-            "Overdue" -> status == DocStatus.OVERDUE
-            "Paid" -> status == DocStatus.PAID
-            "Drafts" -> status == DocStatus.DRAFT
-            else -> true
-        }
-        val q = query.trim().lowercase()
-        matchesFilter && (q.isEmpty() || doc.number.lowercase().contains(q) ||
-            doc.clientName.lowercase().contains(q) || doc.jobLabel.lowercase().contains(q))
+        com.singhsec.forgebill.core.matchesDocumentFilter(
+            doc, state.lines, state.payments, today, filter, query)
     }
     LazyColumn(
         Modifier.fillMaxSize().padding(horizontal = 20.dp),

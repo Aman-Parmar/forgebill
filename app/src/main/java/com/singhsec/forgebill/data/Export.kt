@@ -14,9 +14,13 @@ import org.json.JSONObject
 /** CSV for the accountant + full JSON backup. Always free, never gated. */
 object Export {
     private fun csvCell(s: String): String {
-        // Neutralize spreadsheet formula injection (=, +, -, @, tab, CR leads).
-        val safe = if (s.isNotEmpty() && s[0] in "=+-@\t\r") "'$s" else s
-        return if (safe.any { it == ',' || it == '"' || it == '\n' })
+        // Neutralize spreadsheet formula injection (=, +, -, @, tab, CR leads,
+        // including after leading spaces). Plain numbers stay numbers so a
+        // negative balance still sums in a spreadsheet.
+        val isNumber = s.matches(Regex("-?\\d+(\\.\\d+)?"))
+        val lead = s.trimStart().firstOrNull()
+        val safe = if (!isNumber && lead != null && lead in "=+-@\t\r") "'$s" else s
+        return if (safe.any { it == ',' || it == '"' || it == '\n' || it == '\r' })
             '"' + safe.replace("\"", "\"\"") + '"' else safe
     }
 
@@ -164,10 +168,18 @@ object Import {
     fun parse(json: String): ImportData {
         val root = JSONObject(json)
         require(root.optString("app") == "HammerBill") { "Not a HammerBill backup" }
+        require(!root.has("version") || root.optInt("version", -1) == 1) {
+            "Unsupported HammerBill backup version" }
         fun arr(key: String): List<JSONObject> {
-            val a = root.optJSONArray(key) ?: return emptyList()
+            if (!root.has(key) || root.isNull(key)) return emptyList()
+            val a = root.optJSONArray(key)
+                ?: throw IllegalArgumentException("Backup field $key is not a list")
             return (0 until a.length()).map { a.getJSONObject(it) }
         }
+        require(!root.has("profile") || root.optJSONObject("profile") != null) {
+            "Backup profile is malformed" }
+        require(!root.has("settings") || root.optJSONObject("settings") != null) {
+            "Backup settings are malformed" }
         val p = root.optJSONObject("profile")
         val st = root.optJSONObject("settings")
         val data = ImportData(
@@ -179,7 +191,7 @@ object Import {
                 hourlyRateCents = it.optLong("hourlyRateCents", 7500).coerceAtLeast(0),
                 mileageRateCents = it.optLong("mileageRateCents", 70).coerceAtLeast(0),
                 reminderDaysBeforeDue = it.optInt("reminderDaysBeforeDue", 3).coerceIn(0, 60),
-                remindersEnabled = it.optBoolean("remindersEnabled", true),
+                remindersEnabled = it.optBoolean("remindersEnabled", false),
             ) },
             profile = p?.let { BusinessProfile(
                 name = it.optString("name"), email = it.optString("email"),
@@ -296,5 +308,50 @@ object Import {
             "Backup has an invalid recurring frequency" }
         require(d.catalog.all { it.rateCents >= 0 && it.taxBps in 0..100000 }) {
             "Backup has an invalid price-list item" }
+        // Referential integrity + sane magnitudes: a backup that points at
+        // records it does not contain, or carries values that would overflow
+        // money math, is rejected whole rather than silently dropping rows.
+        val clientIds = d.clients.map { it.id }.toSet()
+        val docIds = d.docs.map { it.id }.toSet()
+        val recurringIds = d.recurring.map { it.id }.toSet()
+        require(d.clients.all { it.name.isNotBlank() }) { "Backup has a blank client" }
+        require(d.catalog.all { it.name.isNotBlank() && it.rateCents <= 10_000_000_000L }) {
+            "Backup has an invalid price-list item" }
+        for (doc in d.docs) {
+            require(doc.number.isNotBlank()) { "Backup has a document without a number" }
+            require(doc.clientId == 0L || doc.clientId in clientIds) {
+                "Backup document references a missing client" }
+            require(doc.recurringId == 0L || doc.recurringId in recurringIds) {
+                "Backup document references a missing recurring template" }
+            require(doc.issueEpochDay in -200_000L..200_000L &&
+                doc.dueEpochDay in -200_000L..200_000L &&
+                (doc.dueEpochDay == 0L || doc.dueEpochDay >= doc.issueEpochDay)) {
+                "Backup has invalid document dates" }
+        }
+        require(d.lines.all { it.docId in docIds &&
+            it.qtyMilli <= 100_000_000L && it.rateCents <= 10_000_000_000L }) {
+            "Backup has a line for a missing document or an oversized amount" }
+        require(d.payments.all { it.docId in docIds && it.epochDay in -200_000L..200_000L &&
+            it.amountCents <= 1_000_000_000_000_000L }) {
+            "Backup has a payment for a missing document" }
+        require(d.time.all { (it.clientId == 0L || it.clientId in clientIds) &&
+            (it.billedDocId == 0L || it.billedDocId in docIds) &&
+            it.startMs >= 0 && it.endMs >= 0 &&
+            it.accumulatedSeconds <= 3_153_600_000L && it.rateCents <= 10_000_000_000L }) {
+            "Backup has an invalid time entry" }
+        require(d.expenses.all { it.epochDay in -200_000L..200_000L &&
+            (it.clientId == 0L || it.clientId in clientIds) &&
+            it.amountCents <= 1_000_000_000_000_000L }) {
+            "Backup has an invalid expense" }
+        require(d.mileage.all { it.epochDay in -200_000L..200_000L &&
+            (it.clientId == 0L || it.clientId in clientIds) &&
+            (it.billedDocId == 0L || it.billedDocId in docIds) &&
+            it.milesMilli <= 1_000_000_000L && it.ratePerMileCents <= 1_000_000L }) {
+            "Backup has invalid mileage" }
+        require(d.recurring.all { it.label.isNotBlank() &&
+            (it.clientId == 0L || it.clientId in clientIds) &&
+            (it.templateDocId == 0L || it.templateDocId in docIds) &&
+            it.nextEpochDay in -200_000L..200_000L }) {
+            "Backup has an invalid recurring template" }
     }
 }

@@ -504,7 +504,8 @@ fun LabeledField(
         FieldLabel(label)
         OutlinedTextField(
             value = value, onValueChange = onChange,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                .semantics { contentDescription = label },
             singleLine = singleLine, minLines = minLines,
             shape = RoundedCornerShape(3.dp), colors = fieldColors(),
             textStyle = MaterialTheme.typography.bodyLarge.copy(
@@ -538,7 +539,8 @@ fun MoneyField(
                 Text(symbol, fontWeight = FontWeight.Black,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                .semantics { contentDescription = label },
             singleLine = true, shape = RoundedCornerShape(3.dp), colors = fieldColors(),
             textStyle = MaterialTheme.typography.bodyLarge.copy(
                 fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum"),

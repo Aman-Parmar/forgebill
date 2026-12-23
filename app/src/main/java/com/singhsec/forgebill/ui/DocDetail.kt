@@ -84,30 +84,24 @@ fun DocDetailScreen(state: AppState, actions: Actions, docId: Long,
 
     fun sharePdf() {
         scope.launch {
-            val file = withContext(Dispatchers.IO) {
-                PdfGenerator.generate(context, state.profile,
-                    if (state.isPro) doc else doc.copy(templateId = 0),
-                    lines, state.payments, watermark = !state.isPro)
+            try {
+                val file = withContext(Dispatchers.IO) {
+                    PdfGenerator.generate(context, state.profile,
+                        if (state.isPro) doc else doc.copy(templateId = 0),
+                        lines, state.payments, watermark = !state.isPro)
+                }
+                val uri = FileProvider.getUriForFile(context,
+                    "${context.packageName}.fileprovider", file)
+                val intent = pdfShareIntent(uri, isEstimate, doc.number,
+                    doc.clientName, state.profile.name,
+                    Money.format(totals.totalCents, doc.currency),
+                    formatDay(doc.dueEpochDay))
+                context.startActivity(Intent.createChooser(intent, "Share PDF"))
+                if (!isEstimate && doc.status == DocStatus.DRAFT)
+                    actions.setDocStatus(doc, DocStatus.SENT)
+            } catch (e: Exception) {
+                message = "Could not create the PDF. Try again."
             }
-            val uri = FileProvider.getUriForFile(context,
-                "${context.packageName}.fileprovider", file)
-            val intent = Intent(Intent.ACTION_SEND).apply {
-                type = "application/pdf"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(Intent.EXTRA_SUBJECT,
-                    "${if (isEstimate) "Estimate" else "Invoice"} ${doc.number} from " +
-                        state.profile.name.ifBlank { "HammerBill" })
-                putExtra(Intent.EXTRA_TEXT,
-                    "Hi ${doc.clientName},\n\nPlease find " +
-                        "${if (isEstimate) "estimate" else "invoice"} ${doc.number} attached " +
-                        "(${Money.format(totals.totalCents, doc.currency)}" +
-                        if (isEstimate) ").\n" else ", due ${formatDay(doc.dueEpochDay)}).\n" +
-                        "\nThank you,\n${state.profile.name}")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            context.startActivity(Intent.createChooser(intent, "Share PDF"))
-            if (!isEstimate && doc.status == DocStatus.DRAFT)
-                actions.setDocStatus(doc, DocStatus.SENT)
         }
     }
 
@@ -349,3 +343,23 @@ fun DocDetailScreen(state: AppState, actions: Actions, docId: Long,
             confirmButton = { TextButton(onClick = { message = null }) { Text("OK") } })
     }
 }
+
+/** Share-sheet intent for a generated PDF (no print intent exists in-app;
+ *  printing goes through the receiving app / share sheet). */
+internal fun pdfShareIntent(uri: android.net.Uri, isEstimate: Boolean, number: String,
+                            clientName: String, businessName: String,
+                            totalText: String, dueText: String): Intent =
+    Intent(Intent.ACTION_SEND).apply {
+        type = "application/pdf"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        putExtra(Intent.EXTRA_SUBJECT,
+            "${if (isEstimate) "Estimate" else "Invoice"} $number from " +
+                businessName.ifBlank { "HammerBill" })
+        putExtra(Intent.EXTRA_TEXT,
+            "Hi $clientName,\n\nPlease find " +
+                "${if (isEstimate) "estimate" else "invoice"} $number attached " +
+                "($totalText" +
+                if (isEstimate) ").\n" else ", due $dueText).\n" +
+                "\nThank you,\n$businessName")
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }

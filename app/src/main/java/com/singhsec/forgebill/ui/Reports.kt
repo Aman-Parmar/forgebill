@@ -95,7 +95,7 @@ fun ReportsScreen(state: AppState, nav: (Route) -> Unit, back: () -> Unit) {
     val jobKeys = (invoices.map { it.jobLabel.ifBlank { it.clientName } } +
         state.expenses.map { it.jobLabel } +
         state.timeEntries.map { it.jobLabel.ifBlank { it.clientName } })
-        .filter { it.isNotBlank() }.distinct().take(10)
+        .filter { it.isNotBlank() }.distinct()
     val jobProfit = jobKeys.map { job ->
         val invoiced = invoices.filter {
             it.jobLabel.ifBlank { it.clientName } == job
@@ -107,7 +107,7 @@ fun ReportsScreen(state: AppState, nav: (Route) -> Unit, back: () -> Unit) {
             TimerMath.billableMinutes(e.elapsedSeconds(System.currentTimeMillis()),
                 state.settings.timerIncrementMinutes), e.rateCents) }
         Triple(job, invoiced, invoiced - expenses - timeValue)
-    }.sortedByDescending { it.third }
+    }.sortedByDescending { it.third }.take(10)
 
     val maxAging = aging.values.max().coerceAtLeast(1)
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp),

@@ -32,10 +32,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import androidx.room.withTransaction
 import java.time.LocalDate
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
-    private val dao = HammerBillDatabase.get(app).dao()
+    private val db = HammerBillDatabase.get(app)
+    private val dao = db.dao()
+    private val writeMutex = Mutex()
     private val settingsStore = SettingsStore(app)
     val billing = BillingManager(app)
 
@@ -47,9 +52,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             if (dao.profileOnce() == null) dao.saveProfile(BusinessProfile())
         }
         viewModelScope.launch { dao.profile().collect { p ->
-            if (p != null) _state.value = _state.value.copy(profile = p, loaded = true) } }
+            if (p != null) { _state.value = _state.value.copy(profile = p, loaded = true)
+                updateWidget() } } }
         viewModelScope.launch { settingsStore.settings.collect {
-            _state.value = _state.value.copy(settings = it) } }
+            _state.value = _state.value.copy(settings = it, settingsLoaded = true) } }
         viewModelScope.launch { dao.clients().collect {
             _state.value = _state.value.copy(clients = it); pushWear() } }
         viewModelScope.launch { dao.catalog().collect {
@@ -57,11 +63,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { dao.documents().collect {
             _state.value = _state.value.copy(documents = it); pushWear(); updateWidget() } }
         viewModelScope.launch { dao.lines().collect {
-            _state.value = _state.value.copy(lines = it); pushWear() } }
+            _state.value = _state.value.copy(lines = it); pushWear(); updateWidget() } }
         viewModelScope.launch { dao.payments().collect {
-            _state.value = _state.value.copy(payments = it); pushWear() } }
+            _state.value = _state.value.copy(payments = it); pushWear(); updateWidget() } }
         viewModelScope.launch { dao.timeEntries().collect {
-            _state.value = _state.value.copy(timeEntries = it); pushWear() } }
+            _state.value = _state.value.copy(timeEntries = it); pushWear(); updateWidget() } }
         viewModelScope.launch { dao.expenses().collect {
             _state.value = _state.value.copy(expenses = it) } }
         viewModelScope.launch { dao.mileage().collect {
@@ -101,10 +107,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         saveDocument = { doc, lines, onSaved -> viewModelScope.launch {
             val id = saveDocumentInternal(doc, lines); onSaved(id) } },
         deleteDocument = { d -> viewModelScope.launch {
-            dao.deleteLines(d.id); dao.deletePayments(d.id)
-            // Time/mileage become unbilled again; recurring loses its template.
-            dao.clearBilledTime(d.id); dao.clearBilledMileage(d.id)
-            dao.clearRecurringTemplate(d.id); dao.deleteDocument(d) } },
+            db.withTransaction {
+                dao.deleteLines(d.id); dao.deletePayments(d.id)
+                // Time/mileage become unbilled again; recurring loses its template.
+                dao.clearBilledTime(d.id); dao.clearBilledMileage(d.id)
+                dao.clearRecurringTemplate(d.id); dao.deleteDocument(d)
+            } } },
         setDocStatus = { d, status -> viewModelScope.launch {
             dao.updateDocument(d.copy(status = status, updatedMs = System.currentTimeMillis())) } },
         duplicateDocument = { d, onDone -> viewModelScope.launch {
@@ -116,6 +124,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val id = saveDocumentInternal(copy, lines.map { it.copy(id = 0, docId = 0) })
             onDone(id) } },
         convertEstimate = { d, onDone -> viewModelScope.launch {
+            if (d.kind != DocKind.ESTIMATE) return@launch
             val lines = dao.linesFor(d.id)
             val invoice = d.copy(id = 0, kind = DocKind.INVOICE, number = "", recurringId = 0,
                 status = DocStatus.DRAFT, issueEpochDay = todayEpochDay(),
@@ -133,23 +142,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 rateCents = _state.value.settings.hourlyRateCents)) } },
         pauseTimer = { t -> viewModelScope.launch {
             val fresh = dao.openTimeEntry()?.takeIf { it.id == t.id } ?: return@launch
-            if (!fresh.isRunning) return@launch
-            dao.updateTime(fresh.copy(
-                accumulatedSeconds = fresh.elapsedSeconds(System.currentTimeMillis()),
-                runningSinceMs = 0)) } },
+            dao.updateTime(fresh.paused(System.currentTimeMillis())) } },
         resumeTimer = { t -> viewModelScope.launch {
             val fresh = dao.openTimeEntry()?.takeIf { it.id == t.id } ?: return@launch
-            if (fresh.isRunning) return@launch // never reset a running segment
-            dao.updateTime(fresh.copy(runningSinceMs = System.currentTimeMillis())) } },
+            dao.updateTime(fresh.resumed(System.currentTimeMillis())) } },
         stopTimer = { t -> viewModelScope.launch {
             val fresh = dao.openTimeEntry()?.takeIf { it.id == t.id } ?: return@launch
-            val now = System.currentTimeMillis()
-            dao.updateTime(fresh.copy(endMs = now,
-                accumulatedSeconds = fresh.elapsedSeconds(now), runningSinceMs = 0)) } },
+            dao.updateTime(fresh.stopped(System.currentTimeMillis())) } },
         saveTimeEntry = { t -> viewModelScope.launch {
             if (t.id == 0L) dao.insertTime(t) else dao.updateTime(t) } },
         deleteTimeEntry = { t -> viewModelScope.launch { dao.deleteTime(t) } },
-        addTimeToInvoice = { entries, onDone -> viewModelScope.launch {
+        addTimeToInvoice = { rawEntries, onDone -> viewModelScope.launch {
+            // Never double-bill, bill a running timer, or mint an empty invoice.
+            val entries = rawEntries.distinctBy { it.id }
+                .filter { !it.isOpen && it.billedDocId == 0L }
+            if (entries.isEmpty()) return@launch
             val s = _state.value
             val first = entries.firstOrNull()
             val lines = entries.mapIndexed { i, e ->
@@ -177,7 +184,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         saveMileage = { m -> viewModelScope.launch {
             if (m.id == 0L) dao.insertMileage(m) else dao.updateMileage(m) } },
         deleteMileage = { m -> viewModelScope.launch { dao.deleteMileage(m) } },
-        addMileageToInvoice = { trips, onDone -> viewModelScope.launch {
+        addMileageToInvoice = { rawTrips, onDone -> viewModelScope.launch {
+            val trips = rawTrips.distinctBy { it.id }.filter { it.billedDocId == 0L }
+            if (trips.isEmpty()) return@launch
             val s = _state.value
             val first = trips.firstOrNull()
             val lines = trips.mapIndexed { i, m ->
@@ -196,7 +205,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         deleteRecurring = { r -> viewModelScope.launch { dao.deleteRecurring(r) } },
         issueRecurring = { r, onDone -> viewModelScope.launch {
             val template = dao.document(r.templateDocId)
-            if (template != null) {
+            if (template != null && template.kind == DocKind.INVOICE) {
                 val lines = dao.linesFor(template.id)
                 val doc = template.copy(id = 0, number = "", status = DocStatus.DRAFT,
                     issueEpochDay = todayEpochDay(), dueEpochDay = todayEpochDay() + 14,
@@ -208,7 +217,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         importBackup = { json, onResult -> viewModelScope.launch {
             try {
                 val data = Import.parse(json)
-                data.settings?.let { settingsStore.update(it) }
+                // All-or-nothing: records land in one transaction, settings
+                // only after it commits, so a bad file changes nothing.
+                writeMutex.withLock { db.withTransaction {
                 data.profile?.let { imported ->
                     val current = dao.profileOnce()
                     dao.saveProfile(imported.copy(
@@ -255,6 +266,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 for (m in data.mileage) dao.insertMileage(m.copy(id = 0,
                     clientId = clientIds[m.clientId] ?: 0,
                     billedDocId = docIds[m.billedDocId] ?: 0))
+                } }
+                data.settings?.let { settingsStore.update(it) }
                 onResult("Backup imported: ${data.docs.size} documents, ${data.clients.size} clients.")
             } catch (e: Exception) {
                 onResult("Import failed: ${e.message ?: "invalid file"}")
@@ -274,7 +287,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Assigns a number on first save; advances the profile counter. */
-    private suspend fun saveDocumentInternal(doc: Document, lines: List<LineItem>): Long {
+    private suspend fun saveDocumentInternal(doc: Document, lines: List<LineItem>): Long =
+        writeMutex.withLock { db.withTransaction {
         val profile = dao.profileOnce() ?: BusinessProfile()
         var toSave = doc.copy(updatedMs = System.currentTimeMillis(),
             templateId = if (_state.value.isPro) doc.templateId else 0)
@@ -295,6 +309,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             else { dao.updateDocument(toSave); toSave.id }
         dao.deleteLines(id)
         lines.forEachIndexed { i, l -> dao.insertLine(l.copy(id = 0, docId = id, sortOrder = i)) }
-        return id
-    }
+        id
+        } }
 }

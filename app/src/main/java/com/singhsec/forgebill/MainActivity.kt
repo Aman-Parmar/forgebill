@@ -91,7 +91,7 @@ fun HammerBillRoot(activity: ComponentActivity?, vm: AppViewModel = viewModel())
         fun tab(r: Route) { stack.clear(); stack.add(r) }
         BackHandler(enabled = stack.size > 1) { back() }
 
-        if (state.loaded && !state.settings.onboarded) {
+        if (state.loaded && state.settingsLoaded && !state.settings.onboarded) {
             OnboardingScreen(state, actions) { firstInvoice ->
                 if (firstInvoice) {
                     stack.clear()
