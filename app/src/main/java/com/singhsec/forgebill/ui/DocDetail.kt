@@ -202,7 +202,11 @@ fun DocDetailScreen(state: AppState, actions: Actions, docId: Long,
                 }
             }
             if (isEstimate) {
-                Button(onClick = { actions.convertEstimate(doc) { nav(Route.DocDetail(it)) } },
+                Button(onClick = {
+                    if (!Entitlements.canCreateInvoice(state.isPro,
+                            state.invoicesThisMonth(todayEpochDay()))) nav(Route.Paywall)
+                    else actions.convertEstimate(doc) { nav(Route.DocDetail(it)) }
+                },
                     modifier = Modifier.fillMaxWidth()) {
                     Text("Convert to invoice")
                 }

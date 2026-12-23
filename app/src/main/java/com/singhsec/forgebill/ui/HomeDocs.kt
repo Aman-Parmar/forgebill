@@ -3,6 +3,8 @@ package com.singhsec.forgebill.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -212,17 +214,13 @@ fun DocumentsScreen(state: AppState, nav: (Route) -> Unit) {
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Search") },
                 modifier = Modifier.fillMaxWidth(), singleLine = true)
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp),
+            @OptIn(ExperimentalLayoutApi::class)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
                 modifier = Modifier.fillMaxWidth()) {
-                filters.take(4).forEach { f ->
+                filters.forEach { f ->
                     FilterChip(selected = filter == f, onClick = { filter = f },
-                        label = { Text(f) })
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                filters.drop(4).forEach { f ->
-                    FilterChip(selected = filter == f, onClick = { filter = f },
-                        label = { Text(f) })
+                        label = { Text(f, maxLines = 1, softWrap = false) })
                 }
             }
             Spacer(Modifier.height(4.dp))

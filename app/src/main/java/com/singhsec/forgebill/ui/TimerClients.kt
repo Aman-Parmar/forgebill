@@ -47,6 +47,7 @@ import com.singhsec.forgebill.core.Entitlements
 import com.singhsec.forgebill.core.Money
 import com.singhsec.forgebill.core.TimerMath
 import com.singhsec.forgebill.core.formatDuration
+import com.singhsec.forgebill.core.todayEpochDay
 import com.singhsec.forgebill.data.Client
 import com.singhsec.forgebill.data.TimeEntry
 import kotlinx.coroutines.delay
@@ -142,8 +143,12 @@ fun TimerScreen(state: AppState, actions: Actions, nav: (Route) -> Unit) {
             if (unbilled.isNotEmpty()) {
                 val chosen = finished.filter { it.id in selected }
                 Button(onClick = {
-                    if (chosen.isNotEmpty()) actions.addTimeToInvoice(chosen) {
-                        selected = emptySet(); nav(Route.DocDetail(it))
+                    if (chosen.isNotEmpty()) {
+                        if (!Entitlements.canCreateInvoice(state.isPro,
+                                state.invoicesThisMonth(todayEpochDay()))) nav(Route.Paywall)
+                        else actions.addTimeToInvoice(chosen) {
+                            selected = emptySet(); nav(Route.DocDetail(it))
+                        }
                     }
                 }, enabled = chosen.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
                     Text("Add selected time to invoice (${chosen.size})")

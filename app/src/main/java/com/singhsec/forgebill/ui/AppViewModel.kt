@@ -122,6 +122,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         recordPayment = { p -> viewModelScope.launch { dao.insertPayment(p) } },
         deletePayment = { p -> viewModelScope.launch { dao.deletePayment(p) } },
         startTimer = { clientId, clientName, job -> viewModelScope.launch {
+            if (_state.value.timeEntries.any { it.isOpen }) return@launch
             val now = System.currentTimeMillis()
             dao.insertTime(TimeEntry(clientId = clientId, clientName = clientName,
                 jobLabel = job, startMs = now, runningSinceMs = now,

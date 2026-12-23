@@ -36,10 +36,15 @@ object PdfGenerator {
         watermark: Boolean,
     ): File {
         val pdf = PdfDocument()
-        val page = pdf.startPage(PdfDocument.PageInfo.Builder(W, H, 1).create())
-        draw(page.canvas, profile, doc, lines.filter { it.docId == doc.id }.sortedBy { it.sortOrder },
-            payments, watermark)
-        pdf.finishPage(page)
+        val docLines = lines.filter { it.docId == doc.id }.sortedBy { it.sortOrder }
+        val pages = paginate(docLines)
+        pages.forEachIndexed { index, pageLines ->
+            val page = pdf.startPage(PdfDocument.PageInfo.Builder(W, H, index + 1).create())
+            draw(page.canvas, profile, doc, docLines, pageLines, payments, watermark,
+                pageNumber = index + 1, pageCount = pages.size,
+                showTotals = index == pages.lastIndex)
+            pdf.finishPage(page)
+        }
         val dir = File(context.cacheDir, "shared").apply { mkdirs() }
         val file = File(dir, "${doc.number.ifBlank { "document" }}.pdf")
         FileOutputStream(file).use { pdf.writeTo(it) }
@@ -53,8 +58,32 @@ object PdfGenerator {
         typeface = if (bold) Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) else Typeface.SANS_SERIF
     }
 
+    /** Split line items across pages by estimated rendered row height. */
+    private fun paginate(lines: List<LineItem>): List<List<LineItem>> {
+        if (lines.isEmpty()) return listOf(emptyList())
+        val pages = mutableListOf<List<LineItem>>()
+        var current = mutableListOf<LineItem>()
+        var usedHeight = 0f
+        // Reserve room below the table for totals/payment/notes on the last page.
+        val maxTableHeight = 280f
+        for (line in lines) {
+            val rowHeight = maxOf(20f, wrapText(line.description, 52).size * 13f + 7f)
+            if (current.isNotEmpty() && usedHeight + rowHeight > maxTableHeight) {
+                pages += current
+                current = mutableListOf()
+                usedHeight = 0f
+            }
+            current += line
+            usedHeight += rowHeight
+        }
+        if (current.isNotEmpty()) pages += current
+        return pages
+    }
+
     private fun draw(c: Canvas, profile: BusinessProfile, doc: Document,
-                     lines: List<LineItem>, payments: List<Payment>, watermark: Boolean) {
+                     allLines: List<LineItem>, lines: List<LineItem>,
+                     payments: List<Payment>, watermark: Boolean,
+                     pageNumber: Int, pageCount: Int, showTotals: Boolean) {
         val template = doc.templateId
         val amber = Color.rgb(180, 83, 9)
         val ink = Color.rgb(28, 25, 23)
@@ -123,7 +152,8 @@ object PdfGenerator {
 
         for (line in lines) {
             val amount = Money.lineTotalCents(line.qtyMilli, line.rateCents, line.discountBps)
-            wrapText(line.description, 52).forEachIndexed { i, part ->
+            val descriptionParts = wrapText(line.description, 52)
+            descriptionParts.forEachIndexed { i, part ->
                 c.drawText(part, M + 4f, y + i * 13f, paint(11f, color = ink))
             }
             c.drawText(qtyText(line.qtyMilli), colQty, y, paint(11f, color = ink, align = Paint.Align.RIGHT))
@@ -131,13 +161,17 @@ object PdfGenerator {
                 paint(11f, color = ink, align = Paint.Align.RIGHT))
             c.drawText(Money.format(amount, doc.currency), colAmt, y,
                 paint(11f, color = ink, align = Paint.Align.RIGHT))
-            y += 20f
+            y += maxOf(20f, descriptionParts.size * 13f + 7f)
             val hair = Paint().apply { color = Color.rgb(231, 224, 212); strokeWidth = 0.7f }
             c.drawLine(M, y - 6f, W - M, y - 6f, hair)
-            if (y > H - 220f) break // v1: single page; long docs truncate with note below
+        }
+        if (!showTotals) {
+            c.drawText("Continued on next page", W - M, y + 18f,
+                paint(10f, color = gray, align = Paint.Align.RIGHT))
         }
 
-        val totals = doc.totals(lines)
+        val totals = doc.totals(allLines)
+        if (showTotals) {
         y += 8f
         fun totalRow(label: String, cents: Long, bold: Boolean = false, size: Float = 11f) {
             c.drawText(label, colRate, y, paint(size, bold, if (bold) ink else gray, Paint.Align.RIGHT))
@@ -155,7 +189,7 @@ object PdfGenerator {
         val paid = doc.paidCents(payments)
         if (doc.kind == DocKind.INVOICE && paid > 0) {
             totalRow("Paid", -paid)
-            totalRow("BALANCE DUE", doc.balanceCents(lines, payments), bold = true, size = 13f)
+            totalRow("BALANCE DUE", doc.balanceCents(allLines, payments), bold = true, size = 13f)
         } else if (doc.depositBps > 0) {
             totalRow("Deposit due", com.singhsec.forgebill.core.InvoiceMath.depositDue(totals.totalCents, doc.depositBps))
         }
@@ -175,9 +209,15 @@ object PdfGenerator {
             wrapText(doc.terms, 88).forEach { c.drawText(it, M, y, paint(9.5f, color = gray)); y += 12f }
         }
 
+        } // showTotals
+
         if (watermark) {
             c.drawText("Made with HammerBill", W / 2f, H - 36f,
                 paint(10f, color = Color.rgb(168, 162, 158), align = Paint.Align.CENTER))
+        }
+        if (pageCount > 1) {
+            c.drawText("Page $pageNumber of $pageCount", W - M, H - 36f,
+                paint(9f, color = gray, align = Paint.Align.RIGHT))
         }
     }
 

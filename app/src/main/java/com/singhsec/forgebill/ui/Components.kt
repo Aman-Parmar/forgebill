@@ -102,11 +102,18 @@ fun LabeledField(label: String, value: String, onChange: (String) -> Unit,
 
 @Composable
 fun MoneyField(label: String, cents: Long, onChange: (Long) -> Unit, modifier: Modifier = Modifier) {
-    var text by remember(cents) { mutableStateOf(if (cents == 0L) "" else Money.formatPlain(cents)) }
+    var text by remember { mutableStateOf(if (cents == 0L) "" else Money.formatPlain(cents)) }
+    var lastEmitted by remember { mutableStateOf(cents) }
+    if (cents != lastEmitted) {
+        // External change (e.g. line replaced) — resync; own typing must not reformat.
+        lastEmitted = cents
+        text = if (cents == 0L) "" else Money.formatPlain(cents)
+    }
     OutlinedTextField(value = text,
         onValueChange = { text = it
             val parsed = Money.parseToCents(it)
-            if (parsed != null) onChange(parsed) else if (it.isBlank()) onChange(0) },
+            if (parsed != null) { lastEmitted = parsed; onChange(parsed) }
+            else if (it.isBlank()) { lastEmitted = 0; onChange(0) } },
         label = { Text(label) }, prefix = { Text("$") },
         modifier = modifier.fillMaxWidth(), singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
