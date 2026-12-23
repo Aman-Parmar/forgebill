@@ -58,17 +58,17 @@ class OutstandingWidget : GlanceAppWidget() {
 private fun WidgetBody(outstanding: String, overdue: String, timer: String) {
     Column(
         modifier = GlanceModifier.fillMaxSize()
-            .background(ColorProvider(Color(0xFFFAF7F2)))
+            .background(ColorProvider(Color(0xFFFAF7F2), Color(0xFFFAF7F2)))
             .padding(14.dp)
             .clickable(actionStartActivity<MainActivity>())
     ) {
         Text("HammerBill · Outstanding",
-            style = TextStyle(fontSize = 12.sp, color = ColorProvider(Color(0xFF57534E))))
+            style = TextStyle(fontSize = 12.sp, color = ColorProvider(Color(0xFF57534E), Color(0xFF57534E))))
         Text(outstanding, style = TextStyle(fontSize = 26.sp, fontWeight = FontWeight.Bold,
-            color = ColorProvider(Color(0xFF1C1917))))
+            color = ColorProvider(Color(0xFF1C1917), Color(0xFF1C1917))))
         Text(overdue, style = TextStyle(fontSize = 13.sp,
-            color = ColorProvider(Color(0xFF57534E))))
-        Text(timer, style = TextStyle(fontSize = 13.sp, color = ColorProvider(Color(0xFFB45309))))
+            color = ColorProvider(Color(0xFF57534E), Color(0xFF57534E))))
+        Text(timer, style = TextStyle(fontSize = 13.sp, color = ColorProvider(Color(0xFFB45309), Color(0xFFB45309))))
     }
 }
 
