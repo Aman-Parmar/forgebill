@@ -44,10 +44,15 @@ class MoneyTest {
             LineInput(2000, 5000, discountBps = 1000, taxBps = 500), // 2x$50 -10% = $90 @5%
         )
         val t = InvoiceMath.totals(lines, invoiceDiscountBps = 1000)
-        assertEquals(19000L, t.subtotalCents)
-        // invoice discount 10% of 190 = 19; tax: 9.00 + 4.05 = 13.05
+        // subtotal is pre-discount: 100 + 100; discount = 10 line + 19 invoice
+        assertEquals(20000L, t.subtotalCents)
+        assertEquals(2900L, t.discountCents)
+        // tax on discounted bases: 9.00 + 4.05 = 13.05
         assertEquals(1305L, t.taxCents)
-        assertEquals(19000L - 1900L + 1305L, t.totalCents)
+        assertEquals(18405L, t.totalCents)
+        // rows foot, and tax-by-rate sums to total tax
+        assertEquals(t.totalCents, t.subtotalCents - t.discountCents + t.taxCents)
+        assertEquals(t.taxCents, t.taxByRateBps.values.sum())
     }
 
     @Test fun depositAndBalance() {
@@ -77,6 +82,48 @@ class MoneyTest {
         assertEquals(30L, TimerMath.billableMinutes(16 * 60, 15))
         assertEquals(2000L, TimerMath.amountCents(15, 8000)) // 15min @ $80/hr
         assertEquals(3500L, TimerMath.mileageCents(50000, 70)) // 50mi @ $0.70
+    }
+
+    @Test fun inclusiveTaxWithInvoiceDiscount() {
+        // $110 incl. 10% tax, then 10% invoice discount: base 100 -> 90,
+        // tax 9, total 99. Rows foot.
+        val t = InvoiceMath.totals(
+            listOf(LineInput(1000, 11000, taxBps = 1000, taxInclusive = true)),
+            invoiceDiscountBps = 1000)
+        assertEquals(10000L, t.subtotalCents)
+        assertEquals(1000L, t.discountCents)
+        assertEquals(900L, t.taxCents)
+        assertEquals(9900L, t.totalCents)
+        assertEquals(t.taxCents, t.taxByRateBps.values.sum())
+    }
+
+    @Test fun mixedInclusiveExclusiveFooting() {
+        val lines = listOf(
+            LineInput(2500, 9500, discountBps = 500, taxBps = 825),
+            LineInput(1000, 61240, taxBps = 825, taxInclusive = true),
+            LineInput(3000, 3333, discountBps = 333, taxBps = 2000),
+            LineInput(1000, 5000),
+        )
+        for (inv in listOf(0, 250, 1000, 10000)) {
+            val t = InvoiceMath.totals(lines, inv)
+            assertEquals("footing at $inv", t.totalCents,
+                t.subtotalCents - t.discountCents + t.taxCents)
+            assertEquals("byRate at $inv", t.taxCents, t.taxByRateBps.values.sum())
+        }
+    }
+
+    @Test fun agingNoDueDate() {
+        assertEquals(AgingBucket.CURRENT, Aging.bucket(0, 20000))
+    }
+
+    @Test fun billableText() {
+        assertEquals("2.0", TimerMath.billableHoursText(120))
+        assertEquals("1.25", TimerMath.billableHoursText(75))
+        assertEquals("0.167", TimerMath.billableHoursText(10))
+        assertEquals("0.1", TimerMath.billableHoursText(6))
+        assertEquals("45m", TimerMath.durationText(45))
+        assertEquals("1h 15m", TimerMath.durationText(75))
+        assertEquals("2h", TimerMath.durationText(120))
     }
 
     @Test fun roundingHalfUp() {

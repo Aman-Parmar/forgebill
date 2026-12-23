@@ -8,6 +8,7 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import com.singhsec.forgebill.core.Money
+import com.singhsec.forgebill.core.bpsText
 import com.singhsec.forgebill.core.balanceCents
 import com.singhsec.forgebill.core.formatDay
 import com.singhsec.forgebill.core.paidCents
@@ -38,15 +39,33 @@ object PdfGenerator {
         val pdf = PdfDocument()
         val docLines = lines.filter { it.docId == doc.id }.sortedBy { it.sortOrder }
         val pages = paginate(docLines)
+        // Long payment/notes/terms flow onto their own page(s) instead of
+        // running off the bottom of the totals page.
+        val footer = footerLines(profile, doc)
+        val footerOnTotalsPage = footer.size <= 10
+        val textPages = if (footerOnTotalsPage) emptyList() else footer.chunked(46)
+        val pageCount = pages.size + textPages.size
         pages.forEachIndexed { index, pageLines ->
             val page = pdf.startPage(PdfDocument.PageInfo.Builder(W, H, index + 1).create())
             draw(page.canvas, profile, doc, docLines, pageLines, payments, watermark,
-                pageNumber = index + 1, pageCount = pages.size,
-                showTotals = index == pages.lastIndex)
+                pageNumber = index + 1, pageCount = pageCount,
+                showTotals = index == pages.lastIndex,
+                footer = if (index == pages.lastIndex && footerOnTotalsPage) footer else emptyList())
+            pdf.finishPage(page)
+        }
+        textPages.forEachIndexed { i, chunk ->
+            val page = pdf.startPage(
+                PdfDocument.PageInfo.Builder(W, H, pages.size + i + 1).create())
+            drawTextPage(page.canvas, doc, chunk, watermark,
+                pageNumber = pages.size + i + 1, pageCount = pageCount)
             pdf.finishPage(page)
         }
         val dir = File(context.cacheDir, "shared").apply { mkdirs() }
-        val file = File(dir, "${doc.number.ifBlank { "document" }}.pdf")
+        // Document numbers come from a user-editable prefix: never let one
+        // escape the shared cache dir.
+        val safeName = doc.number.replace(Regex("[^A-Za-z0-9._-]"), "_")
+            .trim('.', '_').ifBlank { "document" }
+        val file = File(dir, "$safeName.pdf")
         FileOutputStream(file).use { pdf.writeTo(it) }
         pdf.close()
         return file
@@ -67,7 +86,7 @@ object PdfGenerator {
         // Reserve room below the table for totals/payment/notes on the last page.
         val maxTableHeight = 280f
         for (line in lines) {
-            val rowHeight = maxOf(20f, wrapText(line.description, 52).size * 13f + 7f)
+            val rowHeight = maxOf(20f, wrapText(line.description + " (100% off, tax incl.)", 52).size * 13f + 7f)
             if (current.isNotEmpty() && usedHeight + rowHeight > maxTableHeight) {
                 pages += current
                 current = mutableListOf()
@@ -83,7 +102,8 @@ object PdfGenerator {
     private fun draw(c: Canvas, profile: BusinessProfile, doc: Document,
                      allLines: List<LineItem>, lines: List<LineItem>,
                      payments: List<Payment>, watermark: Boolean,
-                     pageNumber: Int, pageCount: Int, showTotals: Boolean) {
+                     pageNumber: Int, pageCount: Int, showTotals: Boolean,
+                     footer: List<FooterLine> = emptyList()) {
         val template = doc.templateId
         val amber = Color.rgb(180, 83, 9)
         val ink = Color.rgb(28, 25, 23)
@@ -93,8 +113,8 @@ object PdfGenerator {
         if (template == 1) {
             val band = Paint().apply { color = ink }
             c.drawRect(0f, 0f, W.toFloat(), 118f, band)
-            c.drawText(profile.name.ifBlank { "Your Business" }, M, 58f,
-                paint(22f, true, Color.WHITE))
+            c.drawText(ellipsize(profile.name.ifBlank { "Your Business" },
+                paint(22f, true, Color.WHITE), 300f), M, 58f, paint(22f, true, Color.WHITE))
             c.drawText(listOf(profile.email, profile.phone).filter { it.isNotBlank() }.joinToString("  ·  "),
                 M, 82f, paint(10f, color = Color.rgb(214, 205, 189)))
             val title = if (doc.kind == DocKind.ESTIMATE) "ESTIMATE" else "INVOICE"
@@ -104,17 +124,20 @@ object PdfGenerator {
         } else {
             // Logo
             if (profile.logoPath.isNotBlank()) {
-                BitmapFactory.decodeFile(profile.logoPath)?.let { bmp ->
-                    val scale = 56f / bmp.height.coerceAtLeast(1)
+                decodeSampled(profile.logoPath)?.let { bmp ->
+                    val scale = minOf(56f / bmp.height.coerceAtLeast(1),
+                        120f / bmp.width.coerceAtLeast(1))
                     c.drawBitmap(bmp, null,
                         android.graphics.RectF(M, y - 28f, M + bmp.width * scale, y + 28f), null)
                 }
             }
             val textX = if (profile.logoPath.isNotBlank()) M + 72f else M
-            c.drawText(profile.name.ifBlank { "Your Business" }, textX, y, paint(20f, true, ink))
+            c.drawText(ellipsize(profile.name.ifBlank { "Your Business" }, paint(20f, true, ink), 300f),
+                textX, y, paint(20f, true, ink))
             var ly = y + 16f
-            for (line in listOf(profile.address, profile.email, profile.phone,
-                if (profile.taxId.isNotBlank()) "Tax ID: ${profile.taxId}" else "")) {
+            val profileLines = wrapText(profile.address, 44) + listOf(profile.email, profile.phone,
+                if (profile.taxId.isNotBlank()) "Tax ID: ${profile.taxId}" else "")
+            for (line in profileLines) {
                 if (line.isNotBlank()) { c.drawText(line, textX, ly, paint(10f, color = gray)); ly += 13f }
             }
             val title = if (doc.kind == DocKind.ESTIMATE) "ESTIMATE" else "INVOICE"
@@ -129,9 +152,11 @@ object PdfGenerator {
         }
 
         c.drawText("BILL TO", M, y, paint(9f, true, gray))
-        c.drawText(doc.clientName.ifBlank { "Client" }, M, y + 17f, paint(13f, true, ink))
+        c.drawText(ellipsize(doc.clientName.ifBlank { "Client" }, paint(13f, true, ink), 280f),
+            M, y + 17f, paint(13f, true, ink))
         if (doc.jobLabel.isNotBlank())
-            c.drawText(doc.jobLabel, M, y + 33f, paint(10f, color = gray))
+            c.drawText(ellipsize(doc.jobLabel, paint(10f, color = gray), 280f),
+                M, y + 33f, paint(10f, color = gray))
         c.drawText("Issued: ${formatDay(doc.issueEpochDay)}", W - M, y,
             paint(10f, color = gray, align = Paint.Align.RIGHT))
         c.drawText("${if (doc.kind == DocKind.ESTIMATE) "Valid until" else "Due"}: ${formatDay(doc.dueEpochDay)}",
@@ -152,7 +177,14 @@ object PdfGenerator {
 
         for (line in lines) {
             val amount = Money.lineTotalCents(line.qtyMilli, line.rateCents, line.discountBps)
-            val descriptionParts = wrapText(line.description, 52)
+            val descText = line.description + when {
+                line.discountBps > 0 && line.taxInclusive ->
+                    " (${bpsText(line.discountBps)}% off, tax incl.)"
+                line.discountBps > 0 -> " (${bpsText(line.discountBps)}% off)"
+                line.taxInclusive -> " (tax incl.)"
+                else -> ""
+            }
+            val descriptionParts = wrapText(descText, 52)
             descriptionParts.forEachIndexed { i, part ->
                 c.drawText(part, M + 4f, y + i * 13f, paint(11f, color = ink))
             }
@@ -181,7 +213,11 @@ object PdfGenerator {
         }
         totalRow("Subtotal", totals.subtotalCents)
         if (totals.discountCents > 0) totalRow("Discount", -totals.discountCents)
-        if (totals.taxCents > 0) totalRow("Tax", totals.taxCents)
+        if (totals.taxCents > 0) {
+            val rates = totals.taxByRateBps.keys
+            totalRow(if (rates.size == 1) "Tax (${bpsText(rates.first())}%)" else "Tax",
+                totals.taxCents)
+        }
         y += 2f
         val rule = Paint().apply { color = if (template == 2) ink else amber; strokeWidth = 1.6f }
         c.drawLine(colQty - 20f, y - 12f, W - M, y - 12f, rule)
@@ -189,24 +225,17 @@ object PdfGenerator {
         val paid = doc.paidCents(payments)
         if (doc.kind == DocKind.INVOICE && paid > 0) {
             totalRow("Paid", -paid)
-            totalRow("BALANCE DUE", doc.balanceCents(allLines, payments), bold = true, size = 13f)
+            val balance = doc.balanceCents(allLines, payments)
+            if (balance < 0) totalRow("OVERPAID / CREDIT", -balance, bold = true, size = 13f)
+            else totalRow("BALANCE DUE", balance, bold = true, size = 13f)
         } else if (doc.depositBps > 0) {
             totalRow("Deposit due", com.singhsec.forgebill.core.InvoiceMath.depositDue(totals.totalCents, doc.depositBps))
         }
 
         y += 14f
-        if (profile.paymentInstructions.isNotBlank()) {
-            c.drawText("PAYMENT", M, y, paint(9f, true, gray)); y += 15f
-            wrapText(profile.paymentInstructions, 88).forEach { c.drawText(it, M, y, paint(10f, color = ink)); y += 13f }
-            y += 8f
-        }
-        if (doc.notes.isNotBlank()) {
-            wrapText(doc.notes, 88).forEach { c.drawText(it, M, y, paint(10f, color = gray)); y += 13f }
-            y += 8f
-        }
-        if (doc.terms.isNotBlank()) {
-            c.drawText("TERMS", M, y, paint(9f, true, gray)); y += 15f
-            wrapText(doc.terms, 88).forEach { c.drawText(it, M, y, paint(9.5f, color = gray)); y += 12f }
+        for (line in footer) {
+            c.drawText(line.text, M, y, paint(line.size, line.bold, line.color))
+            y += line.height
         }
 
         } // showTotals
@@ -221,11 +250,76 @@ object PdfGenerator {
         }
     }
 
+    private data class FooterLine(val text: String, val size: Float, val bold: Boolean,
+                                  val color: Int, val height: Float)
+
+    private fun footerLines(profile: BusinessProfile, doc: Document): List<FooterLine> {
+        val ink = Color.rgb(28, 25, 23); val gray = Color.rgb(87, 83, 78)
+        val out = mutableListOf<FooterLine>()
+        if (profile.paymentInstructions.isNotBlank()) {
+            out += FooterLine("PAYMENT", 9f, true, gray, 15f)
+            wrapText(profile.paymentInstructions, 88).forEach {
+                out += FooterLine(it, 10f, false, ink, 13f) }
+            out += FooterLine("", 10f, false, ink, 8f)
+        }
+        if (doc.notes.isNotBlank()) {
+            wrapText(doc.notes, 88).forEach { out += FooterLine(it, 10f, false, gray, 13f) }
+            out += FooterLine("", 10f, false, ink, 8f)
+        }
+        if (doc.terms.isNotBlank()) {
+            out += FooterLine("TERMS", 9f, true, gray, 15f)
+            wrapText(doc.terms, 88).forEach { out += FooterLine(it, 9.5f, false, gray, 12f) }
+        }
+        return out
+    }
+
+    private fun drawTextPage(c: Canvas, doc: Document, lines: List<FooterLine>,
+                             watermark: Boolean, pageNumber: Int, pageCount: Int) {
+        val ink = Color.rgb(28, 25, 23); val gray = Color.rgb(87, 83, 78)
+        var y = M + 10f
+        val title = if (doc.kind == DocKind.ESTIMATE) "ESTIMATE" else "INVOICE"
+        c.drawText("$title ${doc.number} — notes & terms", M, y, paint(14f, true, ink))
+        y += 30f
+        for (line in lines) {
+            c.drawText(line.text, M, y, paint(line.size, line.bold, line.color))
+            y += line.height
+        }
+        if (watermark) c.drawText("Made with HammerBill", W / 2f, H - 36f,
+            paint(10f, color = Color.rgb(168, 162, 158), align = Paint.Align.CENTER))
+        c.drawText("Page $pageNumber of $pageCount", W - M, H - 36f,
+            paint(9f, color = gray, align = Paint.Align.RIGHT))
+    }
+
+    private fun ellipsize(text: String, paint: Paint, maxWidth: Float): String {
+        if (paint.measureText(text) <= maxWidth) return text
+        var end = paint.breakText(text, true, maxWidth - paint.measureText("…"), null)
+        if (end < 1) end = 1
+        return text.substring(0, end).trimEnd() + "…"
+    }
+
+    /** Decode with sampling so a huge logo photo cannot OOM the PDF render. */
+    private fun decodeSampled(path: String): android.graphics.Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        var sample = 1
+        while (bounds.outWidth / (sample * 2) >= 480 || bounds.outHeight / (sample * 2) >= 480) {
+            sample *= 2
+        }
+        return BitmapFactory.decodeFile(path,
+            BitmapFactory.Options().apply { inSampleSize = sample })
+    }
+
     private fun wrapText(text: String, maxChars: Int): List<String> {
         val out = mutableListOf<String>()
         for (paragraph in text.split("\n")) {
             var line = ""
-            for (word in paragraph.split(" ")) {
+            // Hard-split words longer than a whole line (URLs, part numbers).
+            val words = paragraph.split(" ").flatMap { word ->
+                if (word.length <= maxChars) listOf(word)
+                else word.chunked(maxChars)
+            }
+            for (word in words) {
                 if ((line + " " + word).trim().length > maxChars && line.isNotEmpty()) {
                     out += line; line = word
                 } else line = (line + " " + word).trim()

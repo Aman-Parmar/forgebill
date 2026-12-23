@@ -68,61 +68,50 @@ data class Totals(
 
 object InvoiceMath {
     /**
-     * Per-line tax (each line may carry its own rate). Exclusive tax is added on
-     * top of the discounted line amount; inclusive tax is extracted from it.
-     * Invoice-level discount (bps) applies to the pre-tax subtotal and reduces
-     * exclusive tax proportionally via recomputation on discounted lines.
+     * Totals semantics (the rows always foot: subtotal - discount + tax = total):
+     * - subtotal = pre-tax value of lines BEFORE any discount. For tax-inclusive
+     *   lines that is the gross amount minus the tax contained in it.
+     * - discount = line discounts + invoice-level discount, both expressed
+     *   pre-tax. The invoice discount % applies to each line's pre-tax base
+     *   after its line discount, so tax (exclusive or inclusive) shrinks with it.
+     * - taxByRateBps sums exactly to taxCents.
+     * Rounding is per line, HALF_UP to the cent.
      */
     fun totals(lines: List<LineInput>, invoiceDiscountBps: Int = 0): Totals {
+        val invBps = invoiceDiscountBps.coerceIn(0, 10000)
         var subtotal = 0L
-        var lineDiscounts = 0L
+        var discounts = 0L
         var tax = 0L
-        var exclusiveBase = 0L
+        var total = 0L
         val byRate = mutableMapOf<Int, Long>()
         for (l in lines) {
+            val lineDiscBps = l.discountBps.coerceIn(0, 10000)
+            val taxBps = l.taxBps.coerceAtLeast(0)
             val gross = Money.lineTotalCents(l.qtyMilli, l.rateCents, 0)
-            val net = Money.lineTotalCents(l.qtyMilli, l.rateCents, l.discountBps)
-            lineDiscounts += gross - net
-            if (l.taxInclusive) {
-                val t = Money.taxInsideInclusive(net, l.taxBps)
-                tax += t
-                if (l.taxBps > 0) byRate[l.taxBps] = (byRate[l.taxBps] ?: 0) + t
-                subtotal += net - t
-                exclusiveBase += net // already includes its tax; total adds it as-is
-            } else {
-                subtotal += net
-                exclusiveBase += net
-                val t = Money.percentOf(net, l.taxBps)
-                tax += t
-                if (l.taxBps > 0) byRate[l.taxBps] = (byRate[l.taxBps] ?: 0) + t
+            val net = Money.lineTotalCents(l.qtyMilli, l.rateCents, lineDiscBps)
+            val grossBase = if (l.taxInclusive) gross - Money.taxInsideInclusive(gross, taxBps) else gross
+            val base = if (l.taxInclusive) net - Money.taxInsideInclusive(net, taxBps) else net
+            val invoiceDisc = Money.percentOf(base, invBps)
+            val discountedBase = base - invoiceDisc
+            val lineTax = when {
+                taxBps <= 0 -> 0L
+                l.taxInclusive && invBps == 0 -> net - base // exact extraction
+                else -> Money.percentOf(discountedBase, taxBps)
             }
+            subtotal += grossBase
+            discounts += (grossBase - base) + invoiceDisc
+            tax += lineTax
+            total += discountedBase + lineTax
+            if (taxBps > 0) byRate[taxBps] = (byRate[taxBps] ?: 0) + lineTax
         }
-        val invoiceDiscount = Money.percentOf(subtotal, invoiceDiscountBps)
-        // Exclusive tax shrinks with invoice discount; inclusive tax is inside
-        // amounts the client already agreed, so it does not.
-        var taxReduction = 0L
-        if (invoiceDiscountBps > 0) {
-            for (l in lines) {
-                if (!l.taxInclusive && l.taxBps > 0) {
-                    val net = Money.lineTotalCents(l.qtyMilli, l.rateCents, l.discountBps)
-                    val discounted = net - Money.percentOf(net, invoiceDiscountBps)
-                    taxReduction += Money.percentOf(net, l.taxBps) - Money.percentOf(discounted, l.taxBps)
-                }
-            }
-        }
-        val finalTax = tax - taxReduction
-        val total = exclusiveBase - invoiceDiscount + (finalTax - inclusiveTax(lines))
-        return Totals(subtotal, lineDiscounts + invoiceDiscount, finalTax, total, byRate)
+        return Totals(subtotal, discounts, tax, total, byRate)
     }
-
-    private fun inclusiveTax(lines: List<LineInput>): Long = lines
-        .filter { it.taxInclusive }
-        .sumOf { Money.taxInsideInclusive(Money.lineTotalCents(it.qtyMilli, it.rateCents, it.discountBps), it.taxBps) }
 
     fun balanceDue(totalCents: Long, paymentsCents: List<Long>): Long =
         totalCents - paymentsCents.sum()
 
-    fun depositDue(totalCents: Long, depositBps: Int): Long = Money.percentOf(totalCents, depositBps)
+    fun depositDue(totalCents: Long, depositBps: Int): Long =
+        Money.percentOf(totalCents, depositBps.coerceIn(0, 10000))
 }
 
 object Numbering {
@@ -137,6 +126,7 @@ enum class AgingBucket { CURRENT, DAYS_1_30, DAYS_31_60, DAYS_61_90, OVER_90 }
 
 object Aging {
     fun bucket(dueEpochDay: Long, todayEpochDay: Long): AgingBucket {
+        if (dueEpochDay <= 0) return AgingBucket.CURRENT // no due date set
         val overdue = todayEpochDay - dueEpochDay
         return when {
             overdue <= 0 -> AgingBucket.CURRENT
@@ -160,6 +150,24 @@ object TimerMath {
     fun amountCents(billableMinutes: Long, hourlyRateCents: Long): Long =
         BigDecimal(billableMinutes).multiply(BigDecimal(hourlyRateCents))
             .divide(BigDecimal(60), 0, RoundingMode.HALF_UP).toLong()
+
+    /** "2.0", "1.25", "0.167" — never a raw Double like 0.16666666666666666. */
+    fun billableHoursText(billableMinutes: Long): String {
+        val bd = BigDecimal(billableMinutes).divide(BigDecimal(60), 3, RoundingMode.HALF_UP)
+            .stripTrailingZeros()
+        val text = bd.toPlainString()
+        return if (text.contains('.')) text else "$text.0"
+    }
+
+    /** "45m", "1h 15m", "2h" for invoice line descriptions. */
+    fun durationText(billableMinutes: Long): String {
+        val h = billableMinutes / 60; val m = billableMinutes % 60
+        return when {
+            h == 0L -> "${m}m"
+            m == 0L -> "${h}h"
+            else -> "${h}h ${m}m"
+        }
+    }
 
     fun mileageCents(milesMilli: Long, ratePerMileCents: Long): Long =
         BigDecimal(milesMilli).multiply(BigDecimal(ratePerMileCents))

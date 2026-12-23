@@ -13,8 +13,12 @@ import org.json.JSONObject
 
 /** CSV for the accountant + full JSON backup. Always free, never gated. */
 object Export {
-    private fun csvCell(s: String): String =
-        if (s.any { it == ',' || it == '"' || it == '\n' }) '"' + s.replace("\"", "\"\"") + '"' else s
+    private fun csvCell(s: String): String {
+        // Neutralize spreadsheet formula injection (=, +, -, @, tab, CR leads).
+        val safe = if (s.isNotEmpty() && s[0] in "=+-@\t\r") "'$s" else s
+        return if (safe.any { it == ',' || it == '"' || it == '\n' })
+            '"' + safe.replace("\"", "\"\"") + '"' else safe
+    }
 
     fun invoicesCsv(docs: List<Document>, lines: List<LineItem>, payments: List<Payment>): String {
         val sb = StringBuilder()
@@ -60,10 +64,12 @@ object Export {
         profile: BusinessProfile, clients: List<Client>, catalog: List<CatalogItem>,
         docs: List<Document>, lines: List<LineItem>, payments: List<Payment>,
         time: List<TimeEntry>, expenses: List<Expense>, mileage: List<Mileage>,
-        recurring: List<Recurring>,
+        recurring: List<Recurring>, settings: AppSettings? = null,
     ): String {
         val root = JSONObject()
         root.put("app", "HammerBill"); root.put("version", 1)
+        // Logo and receipt photos are files, not records: not in this backup.
+        root.put("imagesIncluded", false)
         root.put("exportedMs", System.currentTimeMillis())
         root.put("profile", JSONObject().apply {
             put("name", profile.name); put("email", profile.email); put("phone", profile.phone)
@@ -78,9 +84,16 @@ object Export {
             put("defaultTerms", profile.defaultTerms); put("defaultNotes", profile.defaultNotes)
             put("templateId", profile.templateId)
         })
+        settings?.let { st -> root.put("settings", JSONObject().apply {
+            put("themeMode", st.themeMode); put("timerIncrementMinutes", st.timerIncrementMinutes)
+            put("hourlyRateCents", st.hourlyRateCents); put("mileageRateCents", st.mileageRateCents)
+            put("reminderDaysBeforeDue", st.reminderDaysBeforeDue)
+            put("remindersEnabled", st.remindersEnabled)
+        }) }
         root.put("clients", JSONArray(clients.map { JSONObject().apply {
             put("id", it.id); put("name", it.name); put("email", it.email)
             put("phone", it.phone); put("address", it.address); put("notes", it.notes)
+            put("createdMs", it.createdMs)
         } }))
         root.put("catalog", JSONArray(catalog.map { JSONObject().apply {
             put("id", it.id); put("name", it.name); put("description", it.description)
@@ -93,6 +106,8 @@ object Export {
             put("currency", it.currency); put("discountBps", it.discountBps)
             put("depositBps", it.depositBps); put("notes", it.notes); put("terms", it.terms)
             put("templateId", it.templateId); put("jobLabel", it.jobLabel)
+            put("recurringId", it.recurringId); put("createdMs", it.createdMs)
+            put("updatedMs", it.updatedMs)
         } }))
         root.put("lines", JSONArray(lines.map { JSONObject().apply {
             put("id", it.id); put("docId", it.docId); put("description", it.description)
@@ -105,10 +120,14 @@ object Export {
             put("id", it.id); put("docId", it.docId); put("amountCents", it.amountCents)
             put("epochDay", it.epochDay); put("method", it.method); put("note", it.note)
         } }))
+        val exportNow = System.currentTimeMillis()
         root.put("timeEntries", JSONArray(time.map { JSONObject().apply {
             put("id", it.id); put("clientId", it.clientId); put("clientName", it.clientName)
-            put("jobLabel", it.jobLabel); put("startMs", it.startMs); put("endMs", it.endMs)
-            put("accumulatedSeconds", it.accumulatedSeconds); put("rateCents", it.rateCents)
+            put("jobLabel", it.jobLabel); put("startMs", it.startMs)
+            // Close an open timer at export time so the running segment is kept.
+            put("endMs", if (it.endMs == 0L) exportNow else it.endMs)
+            put("accumulatedSeconds", it.elapsedSeconds(exportNow))
+            put("rateCents", it.rateCents)
             put("notes", it.notes); put("billedDocId", it.billedDocId)
         } }))
         root.put("expenses", JSONArray(expenses.map { JSONObject().apply {
@@ -134,6 +153,7 @@ object Export {
 
 data class ImportData(
     val profile: BusinessProfile?,
+    val settings: AppSettings? = null,
     val clients: List<Client>, val catalog: List<CatalogItem>,
     val docs: List<Document>, val lines: List<LineItem>, val payments: List<Payment>,
     val time: List<TimeEntry>, val expenses: List<Expense>, val mileage: List<Mileage>,
@@ -149,7 +169,18 @@ object Import {
             return (0 until a.length()).map { a.getJSONObject(it) }
         }
         val p = root.optJSONObject("profile")
-        return ImportData(
+        val st = root.optJSONObject("settings")
+        val data = ImportData(
+            settings = st?.let { AppSettings(
+                onboarded = true,
+                themeMode = it.optString("themeMode", "system")
+                    .takeIf { t -> t in setOf("system", "light", "dark") } ?: "system",
+                timerIncrementMinutes = it.optInt("timerIncrementMinutes", 15).coerceIn(1, 240),
+                hourlyRateCents = it.optLong("hourlyRateCents", 7500).coerceAtLeast(0),
+                mileageRateCents = it.optLong("mileageRateCents", 70).coerceAtLeast(0),
+                reminderDaysBeforeDue = it.optInt("reminderDaysBeforeDue", 3).coerceIn(0, 60),
+                remindersEnabled = it.optBoolean("remindersEnabled", true),
+            ) },
             profile = p?.let { BusinessProfile(
                 name = it.optString("name"), email = it.optString("email"),
                 phone = it.optString("phone"), address = it.optString("address"),
@@ -168,7 +199,7 @@ object Import {
             ) },
             clients = arr("clients").map { Client(it.optLong("id"), it.optString("name"),
                 it.optString("email"), it.optString("phone"), it.optString("address"),
-                it.optString("notes")) },
+                it.optString("notes"), it.optLong("createdMs")) },
             catalog = arr("catalog").map { CatalogItem(it.optLong("id"), it.optString("name"),
                 it.optString("description"), it.optLong("rateCents"),
                 it.optString("unit", "each"), it.optInt("taxBps")) },
@@ -180,7 +211,8 @@ object Import {
                 currency = it.optString("currency", "USD"), discountBps = it.optInt("discountBps"),
                 depositBps = it.optInt("depositBps"), notes = it.optString("notes"),
                 terms = it.optString("terms"), templateId = it.optInt("templateId"),
-                jobLabel = it.optString("jobLabel")) },
+                jobLabel = it.optString("jobLabel"), recurringId = it.optLong("recurringId"),
+                createdMs = it.optLong("createdMs"), updatedMs = it.optLong("updatedMs")) },
             lines = arr("lines").map { LineItem(it.optLong("id"), it.optLong("docId"),
                 it.optString("description"), it.optLong("qtyMilli", 1000), it.optLong("rateCents"),
                 it.optInt("discountBps"), it.optInt("taxBps"), it.optString("taxName", "Tax"),
@@ -211,5 +243,58 @@ object Import {
                 it.optInt("frequencyDays", 30), it.optLong("nextEpochDay"),
                 it.optBoolean("active", true)) },
         )
+        validate(data)
+        return data
+    }
+
+    /** Reject malformed backups BEFORE anything is inserted (no partial import). */
+    private fun validate(d: ImportData) {
+        fun uniqueIds(name: String, ids: List<Long>) {
+            require(ids.all { it > 0 }) { "Backup has invalid $name ids" }
+            require(ids.distinct().size == ids.size) { "Backup has duplicate $name ids" }
+        }
+        uniqueIds("client", d.clients.map { it.id })
+        uniqueIds("catalog", d.catalog.map { it.id })
+        uniqueIds("document", d.docs.map { it.id })
+        uniqueIds("line", d.lines.map { it.id })
+        uniqueIds("payment", d.payments.map { it.id })
+        uniqueIds("time entry", d.time.map { it.id })
+        uniqueIds("expense", d.expenses.map { it.id })
+        uniqueIds("mileage", d.mileage.map { it.id })
+        uniqueIds("recurring", d.recurring.map { it.id })
+        d.profile?.let { p ->
+            require(p.currency.matches(Regex("[A-Z]{3}"))) { "Backup has an invalid currency" }
+            require(p.numberPad in 0..10) { "Backup has an invalid number padding" }
+            require(p.nextInvoiceNumber >= 1 && p.nextEstimateNumber >= 1) {
+                "Backup has invalid document counters" }
+            require(p.defaultTaxBps in 0..100000) { "Backup has an invalid tax rate" }
+            require(p.templateId in 0..2) { "Backup has an invalid template" }
+        }
+        for (doc in d.docs) {
+            require(doc.kind == DocKind.INVOICE || doc.kind == DocKind.ESTIMATE) {
+                "Backup has an unknown document kind" }
+            require(doc.status in setOf(DocStatus.DRAFT, DocStatus.SENT, DocStatus.PAID,
+                DocStatus.PARTIAL, DocStatus.OVERDUE, DocStatus.VOID,
+                DocStatus.ACCEPTED, DocStatus.DECLINED)) { "Backup has an unknown status" }
+            require(doc.currency.matches(Regex("[A-Z]{3}"))) { "Backup has an invalid currency" }
+            require(doc.discountBps in 0..10000 && doc.depositBps in 0..10000) {
+                "Backup has an invalid discount or deposit" }
+            require(doc.templateId in 0..2) { "Backup has an invalid template" }
+        }
+        for (l in d.lines) {
+            require(l.qtyMilli >= 0 && l.rateCents >= 0) { "Backup has a negative line amount" }
+            require(l.discountBps in 0..10000 && l.taxBps in 0..100000) {
+                "Backup has an invalid line discount or tax" }
+        }
+        require(d.payments.all { it.amountCents > 0 }) { "Backup has an invalid payment" }
+        require(d.expenses.all { it.amountCents >= 0 }) { "Backup has a negative expense" }
+        require(d.mileage.all { it.milesMilli >= 0 && it.ratePerMileCents >= 0 }) {
+            "Backup has invalid mileage" }
+        require(d.time.all { it.accumulatedSeconds >= 0 && it.rateCents >= 0 }) {
+            "Backup has an invalid time entry" }
+        require(d.recurring.all { it.frequencyDays in 1..3660 }) {
+            "Backup has an invalid recurring frequency" }
+        require(d.catalog.all { it.rateCents >= 0 && it.taxBps in 0..100000 }) {
+            "Backup has an invalid price-list item" }
     }
 }

@@ -30,22 +30,28 @@ fun Document.balanceCents(lines: List<LineItem>, payments: List<Payment>): Long 
 /** Effective status: overdue/partial derived from due date + payments. */
 fun Document.effectiveStatus(lines: List<LineItem>, payments: List<Payment>, today: Long): String {
     if (kind != DocKind.INVOICE) return status
-    if (status == DocStatus.DRAFT || status == DocStatus.VOID || status == DocStatus.PAID) return status
+    if (status == DocStatus.DRAFT || status == DocStatus.VOID) return status
     val bal = balanceCents(lines, payments)
     if (bal <= 0) return DocStatus.PAID
+    // Stored PAID with money still owing (e.g. the payment was deleted, or the
+    // total was edited up) must derive back to partial/overdue/sent below.
     if (dueEpochDay in 1 until today) return DocStatus.OVERDUE
     if (paidCents(payments) > 0) return DocStatus.PARTIAL
     return status
 }
 
-fun outstandingCents(docs: List<Document>, lines: List<LineItem>, payments: List<Payment>, today: Long): Long =
-    docs.filter { it.kind == DocKind.INVOICE }
+/** Outstanding in ONE currency — never sum across currencies. */
+fun outstandingCents(docs: List<Document>, lines: List<LineItem>, payments: List<Payment>, today: Long,
+                     currency: String? = null): Long =
+    docs.filter { it.kind == DocKind.INVOICE && (currency == null || it.currency == currency) }
         .filter { it.effectiveStatus(lines, payments, today) in
             setOf(DocStatus.SENT, DocStatus.PARTIAL, DocStatus.OVERDUE) }
         .sumOf { it.balanceCents(lines, payments).coerceAtLeast(0) }
 
-fun overdueCents(docs: List<Document>, lines: List<LineItem>, payments: List<Payment>, today: Long): Long =
-    docs.filter { it.effectiveStatus(lines, payments, today) == DocStatus.OVERDUE }
+fun overdueCents(docs: List<Document>, lines: List<LineItem>, payments: List<Payment>, today: Long,
+                 currency: String? = null): Long =
+    docs.filter { (currency == null || it.currency == currency) &&
+        it.effectiveStatus(lines, payments, today) == DocStatus.OVERDUE }
         .sumOf { it.balanceCents(lines, payments).coerceAtLeast(0) }
 
 fun formatDuration(totalSeconds: Long): String {
@@ -55,9 +61,11 @@ fun formatDuration(totalSeconds: Long): String {
 }
 
 fun qtyText(qtyMilli: Long): String {
-    val whole = qtyMilli / 1000; val frac = qtyMilli % 1000
-    return if (frac == 0L) whole.toString()
-    else "$whole.${frac.toString().padStart(3, '0').trimEnd('0')}"
+    val sign = if (qtyMilli < 0) "-" else ""
+    val abs = kotlin.math.abs(qtyMilli)
+    val whole = abs / 1000; val frac = abs % 1000
+    return if (frac == 0L) "$sign$whole"
+    else "$sign$whole.${frac.toString().padStart(3, '0').trimEnd('0')}"
 }
 
 fun parseQtyMilli(input: String): Long? = try {
@@ -71,6 +79,9 @@ fun parsePercentBps(input: String): Int? = try {
 } catch (e: Exception) { null }
 
 fun bpsText(bps: Int): String {
-    val whole = bps / 100; val frac = bps % 100
-    return if (frac == 0) "$whole" else "$whole.${frac.toString().padStart(2, '0').trimEnd('0')}"
+    val sign = if (bps < 0) "-" else ""
+    val abs = kotlin.math.abs(bps)
+    val whole = abs / 100; val frac = abs % 100
+    return if (frac == 0) "$sign$whole"
+    else "$sign$whole.${frac.toString().padStart(2, '0').trimEnd('0')}"
 }
