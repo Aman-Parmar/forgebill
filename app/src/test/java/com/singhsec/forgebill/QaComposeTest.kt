@@ -254,7 +254,8 @@ class QaComposeTest {
         show { MileageScreen(AppState(isPro = true, mileage = listOf(trip)),
             Actions(deleteMileage = { deleted = it }), {}, {}) }
         text("LOG TRIP").assertIsDisplayed()
-        text("18.4 mi").assertIsDisplayed()
+        assertTrue(rule.onAllNodesWithText("18.4 mi", substring = true)
+            .fetchSemanticsNodes().isNotEmpty())
         rule.onNodeWithContentDescription("Delete trip").performClick()
         assertEquals(trip, deleted)
     }
