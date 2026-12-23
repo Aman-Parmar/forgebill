@@ -349,7 +349,7 @@ fun HammerButton(
             disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
             disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         ),
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp),
     ) { content() }
 }
@@ -371,7 +371,7 @@ fun HammerOutlineButton(
         shape = RoundedCornerShape(4.dp),
         border = BorderStroke(1.5.dp, fg.copy(alpha = if (enabled) 0.85f else 0.3f)),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = fg),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
     ) { content() }
 }
 
