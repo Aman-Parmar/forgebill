@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,14 +25,10 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,13 +56,24 @@ import com.singhsec.forgebill.data.CatalogItem
 import com.singhsec.forgebill.data.Expense
 import com.singhsec.forgebill.data.Mileage
 import com.singhsec.forgebill.data.Recurring
+import com.singhsec.forgebill.ui.theme.Hb
 import java.io.File
 
 @Composable
 fun ScreenHeader(title: String, back: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = back) { Icon(Icons.Filled.ArrowBack, contentDescription = "Back") }
-        Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+    Column {
+        Spacer(Modifier.height(6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = back) {
+                Icon(Icons.Filled.ArrowBack, contentDescription = "Back")
+            }
+            Column(Modifier.weight(1f)) {
+                Eyebrow("HammerBill")
+                Text(title.uppercase(), style = MaterialTheme.typography.headlineMedium,
+                    maxLines = 1)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
     }
 }
 
@@ -88,14 +97,18 @@ fun ExpensesScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             ScreenHeader("Expenses", back)
-            Text("Total recorded: ${Money.format(total, state.profile.currency)}",
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text("TOTAL RECORDED  ", style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                MoneyText(total, state.profile.currency, bold = true,
+                    style = MaterialTheme.typography.titleLarge)
+            }
             Spacer(Modifier.height(8.dp))
-            Button(onClick = {
+            HammerButton(onClick = {
                 if (state.isPro) { editing = null; showForm = true } else nav(Route.Paywall)
             }, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Filled.Add, contentDescription = null)
-                Text(if (state.isPro) " Add expense" else " Add expense · Pro")
+                Text(if (state.isPro) " ADD EXPENSE" else " ADD EXPENSE · PRO", fontWeight = FontWeight.Black)
             }
         }
         if (state.expenses.isEmpty()) {
@@ -103,8 +116,8 @@ fun ExpensesScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back
                 "Track materials, fuel and fees per job so you know what each job really made.") }
         }
         items(state.expenses, key = { it.id }) { expense ->
-            Card(Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            LedgerCard(Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("${expense.category} · ${expense.vendor}".trim(' ', '·'),
                             fontWeight = FontWeight.Bold)
@@ -158,7 +171,7 @@ private fun ExpenseForm(state: AppState, actions: Actions, existing: Expense?,
                 LabeledField("Job label", job, { job = it })
                 DateField("Date", day, { day = it })
                 LabeledField("Notes", notes, { notes = it })
-                OutlinedButton(onClick = {
+                HammerOutlineButton(onClick = {
                     picker.launch(PickVisualMediaRequest(
                         ActivityResultContracts.PickVisualMedia.ImageOnly))
                 }, modifier = Modifier.fillMaxWidth()) {
@@ -209,16 +222,16 @@ fun MileageScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back:
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(8.dp))
-            Button(onClick = {
+            HammerButton(onClick = {
                 if (state.isPro) showForm = true else nav(Route.Paywall)
             }, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Filled.Add, contentDescription = null)
-                Text(if (state.isPro) " Log trip" else " Log trip · Pro")
+                Text(if (state.isPro) " LOG TRIP" else " LOG TRIP · PRO", fontWeight = FontWeight.Black)
             }
             val chosen = state.mileage.filter { it.id in selected && it.billedDocId == 0L }
             if (chosen.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
-                Button(onClick = {
+                HammerButton(onClick = {
                     if (!com.singhsec.forgebill.core.Entitlements.canCreateInvoice(
                             state.isPro, state.invoicesThisMonth(
                                 com.singhsec.forgebill.core.todayEpochDay()))) {
@@ -227,7 +240,7 @@ fun MileageScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back:
                         selected = emptySet(); nav(Route.DocDetail(it))
                     }
                 }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Add selected mileage to invoice (${chosen.size})")
+                    Text("ADD MILEAGE TO INVOICE (${chosen.size})", fontWeight = FontWeight.Black, maxLines = 1)
                 }
             }
         }
@@ -236,8 +249,8 @@ fun MileageScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back:
                 "Log odometer readings per job and bill mileage at your rate.") }
         }
         items(state.mileage, key = { it.id }) { trip ->
-            Card(Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            LedgerCard(Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(start = 12.dp, end = 8.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (trip.billedDocId == 0L) Checkbox(checked = trip.id in selected,
                         onCheckedChange = {
                             selected = if (trip.id in selected) selected - trip.id
@@ -323,9 +336,9 @@ fun CatalogScreen(state: AppState, actions: Actions, back: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(8.dp))
-            Button(onClick = { editing = null; showForm = true },
+            HammerButton(onClick = { editing = null; showForm = true },
                 modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Filled.Add, contentDescription = null); Text(" Add item")
+                Icon(Icons.Filled.Add, contentDescription = null); Text(" ADD ITEM", fontWeight = FontWeight.Black)
             }
         }
         if (state.catalog.isEmpty()) {
@@ -333,8 +346,8 @@ fun CatalogScreen(state: AppState, actions: Actions, back: () -> Unit) {
                 "Add your call-out fee, hourly rate and common materials once, reuse forever.") }
         }
         items(state.catalog, key = { it.id }) { item ->
-            Card(Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            LedgerCard(Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(item.name, fontWeight = FontWeight.Bold)
                         if (item.description.isNotBlank()) Text(item.description,
@@ -398,11 +411,11 @@ fun RecurringScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, bac
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(8.dp))
-            Button(onClick = {
+            HammerButton(onClick = {
                 if (state.isPro) showForm = true else nav(Route.Paywall)
             }, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Filled.Add, contentDescription = null)
-                Text(if (state.isPro) " New recurring template" else " New recurring template · Pro")
+                Text(if (state.isPro) " NEW RECURRING TEMPLATE" else " NEW TEMPLATE · PRO", fontWeight = FontWeight.Black, maxLines = 1)
             }
         }
         if (state.recurring.isEmpty()) {
@@ -411,8 +424,8 @@ fun RecurringScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, bac
         }
         items(state.recurring, key = { it.id }) { rec ->
             val template = state.documents.firstOrNull { it.id == rec.templateDocId }
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp)) {
+            LedgerCard(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(rec.label, fontWeight = FontWeight.Bold)
@@ -426,7 +439,7 @@ fun RecurringScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, bac
                             onCheckedChange = { actions.saveRecurring(rec.copy(active = it)) })
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = {
+                        HammerButton(onClick = {
                             if (template == null) return@Button
                             if (!com.singhsec.forgebill.core.Entitlements.canCreateInvoice(
                                     state.isPro, state.invoicesThisMonth(
@@ -436,9 +449,9 @@ fun RecurringScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, bac
                         }, modifier = Modifier.weight(1f),
                             enabled = template != null) {
                             Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                            Text(" Issue now")
+                            Text(" ISSUE NOW", fontWeight = FontWeight.Black)
                         }
-                        OutlinedButton(onClick = { actions.deleteRecurring(rec) }) {
+                        HammerOutlineButton(onClick = { actions.deleteRecurring(rec) }) {
                             Icon(Icons.Filled.Delete, contentDescription = "Delete template")
                         }
                     }

@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -19,12 +21,9 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -53,6 +52,7 @@ import com.singhsec.forgebill.data.DocKind
 import com.singhsec.forgebill.data.DocStatus
 import com.singhsec.forgebill.data.Payment
 import com.singhsec.forgebill.pdf.PdfGenerator
+import com.singhsec.forgebill.ui.theme.Hb
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -113,156 +113,174 @@ fun DocDetailScreen(state: AppState, actions: Actions, docId: Long,
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
+            Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = back) { Icon(Icons.Filled.ArrowBack, contentDescription = "Back") }
                 Column(Modifier.weight(1f)) {
-                    Text("${if (isEstimate) "Estimate" else "Invoice"} ${doc.number}",
-                        style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text(doc.clientName.ifBlank { "Client" } +
-                        if (doc.jobLabel.isNotBlank()) " · ${doc.jobLabel}" else "",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Eyebrow(if (isEstimate) "Estimate" else "Invoice")
+                    Text(doc.number, style = MaterialTheme.typography.headlineMedium)
                 }
-                StatusChip(status)
+                StatusStamp(status, large = true)
             }
-            Text("Issued ${formatDay(doc.issueEpochDay)} · " +
-                "${if (isEstimate) "Valid until" else "Due"} ${formatDay(doc.dueEpochDay)}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(6.dp))
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
-                    lines.forEach { line ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Column(Modifier.weight(1f)) {
-                                Text(line.description, fontWeight = FontWeight.Medium)
-                                Text("${qtyText(line.qtyMilli)} × ${Money.format(line.rateCents, doc.currency)}" +
-                                    if (line.discountBps > 0) " · ${bpsText(line.discountBps)}% off" else "",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            MoneyText(Money.lineTotalCents(line.qtyMilli, line.rateCents, line.discountBps),
-                                doc.currency)
+            Spacer(Modifier.height(10.dp))
+            // The document itself, as paper: this is what the client receives.
+            PaperSheet(Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp)) {
+                Column {
+                    Row(Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Top) {
+                        Column(Modifier.weight(1f)) {
+                            Text(state.profile.name.ifBlank { "HammerBill" }.uppercase(),
+                                style = MaterialTheme.typography.titleMedium, color = Hb.Ink)
+                            if (state.profile.email.isNotBlank())
+                                Text(state.profile.email, style = MaterialTheme.typography.bodySmall,
+                                    color = Hb.InkSoft)
+                            if (state.profile.phone.isNotBlank())
+                                Text(state.profile.phone, style = MaterialTheme.typography.bodySmall,
+                                    color = Hb.InkSoft)
                         }
-                        Spacer(Modifier.height(8.dp))
-                    }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Subtotal"); MoneyText(totals.subtotalCents, doc.currency)
-                    }
-                    if (totals.discountCents > 0) Row(Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Discount"); MoneyText(-totals.discountCents, doc.currency)
-                    }
-                    if (totals.taxCents > 0) Row(Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Tax"); MoneyText(totals.taxCents, doc.currency)
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Total", fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleMedium)
-                        MoneyText(totals.totalCents, doc.currency, bold = true,
-                            style = MaterialTheme.typography.titleMedium)
-                    }
-                    if (!isEstimate && paid > 0) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Paid"); MoneyText(-paid, doc.currency)
-                        }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(if (balance < 0) "Overpaid / credit" else "Balance due",
+                        Column(horizontalAlignment = Alignment.End) {
+                            DocNumber(doc.number, color = Hb.Ink)
+                            Text("Issued ${formatDay(doc.issueEpochDay)}",
+                                style = MaterialTheme.typography.bodySmall, color = Hb.InkSoft)
+                            Text("${if (isEstimate) "Valid until" else "Due"} " +
+                                formatDay(doc.dueEpochDay),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (status == DocStatus.OVERDUE) Hb.StampRed else Hb.InkSoft,
                                 fontWeight = FontWeight.Bold)
-                            MoneyText(kotlin.math.abs(balance), doc.currency, bold = true)
                         }
                     }
-                    if (doc.depositBps > 0 && paid == 0L) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Deposit due (${bpsText(doc.depositBps)}%)")
-                            MoneyText(com.singhsec.forgebill.core.InvoiceMath
-                                .depositDue(totals.totalCents, doc.depositBps), doc.currency)
+                    Spacer(Modifier.height(14.dp))
+                    Text("BILLED TO", style = MaterialTheme.typography.labelSmall, color = Hb.InkSoft)
+                    Text(doc.clientName.ifBlank { "Client" },
+                        style = MaterialTheme.typography.titleLarge, color = Hb.Ink)
+                    if (doc.jobLabel.isNotBlank())
+                        Text(doc.jobLabel, style = MaterialTheme.typography.bodyMedium,
+                            color = Hb.InkSoft)
+                    Spacer(Modifier.height(14.dp))
+                    LedgerDivider(color = Hb.Ink)
+                    lines.forEachIndexed { i, line ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                            verticalAlignment = Alignment.Top) {
+                            Text("${i + 1}".padStart(2, '0'),
+                                style = MaterialTheme.typography.labelMedium, color = Hb.SafetyDeep)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(line.description, fontWeight = FontWeight.Bold, color = Hb.Ink)
+                                Text("${qtyText(line.qtyMilli)} \u00d7 " +
+                                    Money.format(line.rateCents, doc.currency) +
+                                    if (line.discountBps > 0)
+                                        " \u00b7 ${bpsText(line.discountBps)}% off" else "",
+                                    style = MaterialTheme.typography.bodySmall, color = Hb.InkSoft)
+                            }
+                            MoneyText(Money.lineTotalCents(line.qtyMilli, line.rateCents,
+                                line.discountBps), doc.currency, bold = true, color = Hb.Ink)
                         }
+                        LedgerDivider(color = Hb.PaperLine)
                     }
-                }
-            }
-            if (doc.notes.isNotBlank() || doc.terms.isNotBlank()) {
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp)) {
-                        if (doc.notes.isNotBlank()) Text(doc.notes)
+                    Spacer(Modifier.height(12.dp))
+                    TotalsBlock(
+                        subtotalCents = totals.subtotalCents,
+                        discountCents = totals.discountCents,
+                        taxCents = totals.taxCents,
+                        taxLabel = "Tax",
+                        totalCents = totals.totalCents,
+                        currency = doc.currency,
+                        paidCents = if (isEstimate) 0 else paid,
+                        balanceCents = if (isEstimate) null else balance,
+                        depositCents = if (doc.depositBps > 0 && paid == 0L)
+                            com.singhsec.forgebill.core.InvoiceMath
+                                .depositDue(totals.totalCents, doc.depositBps) else null,
+                        depositLabel = "Deposit due (${bpsText(doc.depositBps)}%)",
+                        onPaper = true,
+                    )
+                    if (doc.notes.isNotBlank() || doc.terms.isNotBlank()) {
+                        Spacer(Modifier.height(16.dp))
+                        LedgerDivider(color = Hb.PaperLine)
+                        Spacer(Modifier.height(10.dp))
+                        if (doc.notes.isNotBlank())
+                            Text(doc.notes, style = MaterialTheme.typography.bodyMedium, color = Hb.Ink)
                         if (doc.terms.isNotBlank()) {
-                            Spacer(Modifier.height(6.dp))
+                            Spacer(Modifier.height(4.dp))
                             Text(doc.terms, style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                color = Hb.InkSoft)
                         }
                     }
                 }
             }
+            Spacer(Modifier.height(4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(onClick = { sharePdf() }, modifier = Modifier.weight(1f)) {
+                HammerButton(onClick = { sharePdf() }, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Filled.PictureAsPdf, contentDescription = null)
-                    Text(" Share PDF")
+                    Text(" SHARE PDF", fontWeight = FontWeight.Black)
                 }
-                OutlinedButton(onClick = { nav(Route.DocEdit(doc.id, doc.kind)) },
+                HammerOutlineButton(onClick = { nav(Route.DocEdit(doc.id, doc.kind)) },
                     modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Filled.Edit, contentDescription = null); Text(" Edit")
+                    Icon(Icons.Filled.Edit, contentDescription = null); Text(" EDIT", fontWeight = FontWeight.Black)
                 }
             }
             if (isEstimate) {
                 if (doc.status != DocStatus.ACCEPTED &&
-                    doc.status != DocStatus.DECLINED) Button(onClick = {
+                    doc.status != DocStatus.DECLINED) HammerButton(onClick = {
                     if (!Entitlements.canCreateInvoice(state.isPro,
                             state.invoicesThisMonth(todayEpochDay()))) nav(Route.Paywall)
                     else actions.convertEstimate(doc) { nav(Route.DocDetail(it)) }
                 },
                     modifier = Modifier.fillMaxWidth()) {
-                    Text("Convert to invoice")
+                    Text("CONVERT TO INVOICE", fontWeight = FontWeight.Black)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(onClick = { actions.setDocStatus(doc, DocStatus.SENT) },
-                        modifier = Modifier.weight(1f)) { Text("Mark sent") }
-                    OutlinedButton(onClick = { actions.setDocStatus(doc, DocStatus.ACCEPTED) },
-                        modifier = Modifier.weight(1f)) { Text("Accepted") }
-                    OutlinedButton(onClick = { actions.setDocStatus(doc, DocStatus.DECLINED) },
-                        modifier = Modifier.weight(1f)) { Text("Declined") }
+                    HammerOutlineButton(onClick = { actions.setDocStatus(doc, DocStatus.SENT) },
+                        modifier = Modifier.weight(1f)) { Text("MARK SENT", fontWeight = FontWeight.Bold) }
+                    HammerOutlineButton(onClick = { actions.setDocStatus(doc, DocStatus.ACCEPTED) },
+                        modifier = Modifier.weight(1f)) { Text("ACCEPTED", fontWeight = FontWeight.Bold) }
+                    HammerOutlineButton(onClick = { actions.setDocStatus(doc, DocStatus.DECLINED) },
+                        modifier = Modifier.weight(1f)) { Text("DECLINED", fontWeight = FontWeight.Bold) }
                 }
             } else {
                 if (balance > 0 && status != DocStatus.VOID) {
-                    Button(onClick = { showPayment = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Record payment")
+                    HammerButton(onClick = { showPayment = true }, modifier = Modifier.fillMaxWidth(),
+                        containerColor = Hb.Steel, contentColor = Hb.Paper, height = 62.dp) {
+                        Text("RECORD PAYMENT", fontWeight = FontWeight.Black)
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (doc.status == DocStatus.DRAFT)
-                        OutlinedButton(onClick = { actions.setDocStatus(doc, DocStatus.SENT) },
-                            modifier = Modifier.weight(1f)) { Text("Mark sent") }
+                        HammerOutlineButton(onClick = { actions.setDocStatus(doc, DocStatus.SENT) },
+                            modifier = Modifier.weight(1f)) { Text("MARK SENT", fontWeight = FontWeight.Bold) }
                     if (status != DocStatus.PAID && status != DocStatus.VOID)
-                        OutlinedButton(onClick = {
+                        HammerOutlineButton(onClick = {
                             actions.recordPayment(Payment(docId = doc.id,
                                 amountCents = balance, epochDay = todayEpochDay(),
                                 method = "Paid in full"))
                             actions.setDocStatus(doc, DocStatus.PAID)
-                        }, modifier = Modifier.weight(1f)) { Text("Mark paid") }
+                        }, modifier = Modifier.weight(1f)) { Text("MARK PAID", fontWeight = FontWeight.Bold) }
                     if (status != DocStatus.VOID)
-                        OutlinedButton(onClick = { actions.setDocStatus(doc, DocStatus.VOID) },
-                            modifier = Modifier.weight(1f)) { Text("Void") }
+                        HammerOutlineButton(onClick = { actions.setDocStatus(doc, DocStatus.VOID) },
+                            modifier = Modifier.weight(1f)) { Text("VOID", fontWeight = FontWeight.Bold) }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = {
+                HammerOutlineButton(onClick = {
                     if (!Entitlements.canCreateInvoice(state.isPro,
                             state.invoicesThisMonth(todayEpochDay())) && !isEstimate) {
                         nav(Route.Paywall)
                     } else actions.duplicateDocument(doc) { nav(Route.DocDetail(it)) }
                 }, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Filled.ContentCopy, contentDescription = null); Text(" Duplicate")
+                    Icon(Icons.Filled.ContentCopy, contentDescription = null); Text(" DUPLICATE", fontWeight = FontWeight.Bold)
                 }
-                OutlinedButton(onClick = { showDelete = true }, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Filled.Delete, contentDescription = null); Text(" Delete")
+                HammerOutlineButton(onClick = { showDelete = true }, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Filled.Delete, contentDescription = null); Text(" DELETE", fontWeight = FontWeight.Bold)
                 }
             }
             val docPayments = state.payments.filter { it.docId == doc.id }
             if (docPayments.isNotEmpty()) SectionTitle("Payments")
         }
         items(state.payments.filter { it.docId == doc.id }, key = { it.id }) { payment ->
-            Card(Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            LedgerCard(Modifier.fillMaxWidth(), accent = Hb.StampGreen,
+                contentPadding = PaddingValues(start = 18.dp, end = 8.dp, top = 10.dp, bottom = 10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(payment.method, fontWeight = FontWeight.Medium)
                         Text(formatDay(payment.epochDay) +

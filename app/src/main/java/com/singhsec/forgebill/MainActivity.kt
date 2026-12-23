@@ -5,9 +5,19 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Home
@@ -15,8 +25,7 @@ import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,7 +33,16 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.singhsec.forgebill.ui.AppViewModel
 import com.singhsec.forgebill.ui.CatalogScreen
@@ -46,6 +64,7 @@ import com.singhsec.forgebill.ui.Route
 import com.singhsec.forgebill.ui.SettingsScreen
 import com.singhsec.forgebill.ui.TimerScreen
 import com.singhsec.forgebill.ui.theme.HammerBillTheme
+import com.singhsec.forgebill.ui.theme.Hb
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -78,23 +97,49 @@ fun HammerBillRoot(activity: ComponentActivity?, vm: AppViewModel = viewModel())
         }
 
         val tabs = listOf(
-            Route.Home to ("Home" to Icons.Filled.Home),
+            Route.Home to ("Board" to Icons.Filled.Home),
             Route.Documents to ("Docs" to Icons.Filled.Description),
             Route.Timer to ("Timer" to Icons.Filled.Timer),
             Route.Clients to ("Clients" to Icons.Filled.People),
-            Route.More to ("More" to Icons.Filled.MoreHoriz),
+            Route.More to ("Toolbox" to Icons.Filled.MoreHoriz),
         )
         Scaffold(
             modifier = Modifier.fillMaxSize(),
+            containerColor = MaterialTheme.colorScheme.background,
             bottomBar = {
-                NavigationBar {
-                    tabs.forEach { (r, labelIcon) ->
-                        NavigationBarItem(
-                            selected = route == r,
-                            onClick = { tab(r) },
-                            icon = { Icon(labelIcon.second, contentDescription = labelIcon.first) },
-                            label = { Text(labelIcon.first) },
-                        )
+                // Command bar: a charcoal plate with a safety-yellow selector,
+                // sized for thumbs and gloves, not a stock Material bar.
+                Column(Modifier.fillMaxWidth().background(Hb.Steel).navigationBarsPadding()) {
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(Hb.SteelLine))
+                    Row(Modifier.fillMaxWidth().height(72.dp)) {
+                        tabs.forEach { (r, labelIcon) ->
+                            val selected = route == r
+                            Column(
+                                Modifier.weight(1f).fillMaxSize()
+                                    .clickable { tab(r) }
+                                    .semantics {
+                                        role = Role.Tab
+                                        this.selected = selected
+                                        contentDescription = labelIcon.first
+                                    },
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                Box(Modifier.fillMaxWidth().height(5.dp)
+                                    .background(if (selected) Hb.Safety else Hb.Steel))
+                                Spacer(Modifier.height(9.dp))
+                                Icon(labelIcon.second, contentDescription = null,
+                                    modifier = Modifier.size(25.dp),
+                                    tint = if (selected) Hb.Safety
+                                    else Hb.Paper.copy(alpha = 0.62f))
+                                Spacer(Modifier.height(3.dp))
+                                Text(labelIcon.first.uppercase(),
+                                    fontSize = 10.sp, letterSpacing = 1.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = if (selected) Hb.Paper
+                                    else Hb.Paper.copy(alpha = 0.62f),
+                                    maxLines = 1)
+                            }
+                        }
                     }
                 }
             },

@@ -1,5 +1,6 @@
 package com.singhsec.forgebill.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,18 +10,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -34,6 +36,7 @@ import com.singhsec.forgebill.core.todayEpochDay
 import com.singhsec.forgebill.core.totals
 import com.singhsec.forgebill.data.DocKind
 import com.singhsec.forgebill.data.DocStatus
+import com.singhsec.forgebill.ui.theme.Hb
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -107,64 +110,112 @@ fun ReportsScreen(state: AppState, nav: (Route) -> Unit, back: () -> Unit) {
         Triple(job, invoiced, invoiced - expenses - timeValue)
     }.sortedByDescending { it.third }
 
+    val maxAging = aging.values.max().coerceAtLeast(1)
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             ScreenHeader("Reports", back)
+            Text("The numbers behind getting paid — received, owed, and what each job kept.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall)
             if (otherCurrencyCount > 0) Text(
                 "Showing $currency only. $otherCurrencyCount invoice(s) in other " +
                     "currencies are not included in these totals.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             SectionTitle("Revenue received by month")
-            Card(Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(16.dp).height(140.dp).fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.Bottom) {
-                    months.forEach { (label, cents) ->
-                        Column(horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Bottom,
-                            modifier = Modifier.fillMaxHeight()) {
-                            Text(Money.format(cents, currency),
-                                style = MaterialTheme.typography.labelSmall)
-                            Spacer(Modifier.height(4.dp))
-                            Box(Modifier.width(34.dp)
-                                .height((90 * cents / maxMonth).toInt().coerceAtLeast(3).dp)
-                                .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
-                                .background(MaterialTheme.colorScheme.primary))
-                            Spacer(Modifier.height(4.dp))
-                            Text(label, style = MaterialTheme.typography.labelMedium)
+            SteelPanel(Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)) {
+                Column {
+                    Row(Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Bottom) {
+                        Column {
+                            Text("LAST 6 MONTHS", style = MaterialTheme.typography.labelSmall,
+                                color = Hb.Paper.copy(alpha = 0.6f))
+                            MoneyText(months.sumOf { it.second }, currency, bold = true,
+                                style = MaterialTheme.typography.headlineMedium, color = Hb.Paper)
+                        }
+                        Text("RECEIVED", style = MaterialTheme.typography.labelMedium, color = Hb.Safety)
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Row(Modifier.fillMaxWidth().height(150.dp),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.Bottom) {
+                        months.forEachIndexed { i, (label, cents) ->
+                            val isMax = cents == maxMonth && cents > 0
+                            Column(horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Bottom,
+                                modifier = Modifier.fillMaxHeight().weight(1f)) {
+                                Text(Money.format(cents, currency),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (isMax) Hb.Safety else Hb.Paper.copy(alpha = 0.75f),
+                                    maxLines = 1)
+                                Spacer(Modifier.height(5.dp))
+                                Box(Modifier.width(36.dp)
+                                    .height((92 * cents / maxMonth).toInt().coerceAtLeast(4).dp)
+                                    .background(if (isMax) Hb.Safety else Hb.SteelLine))
+                                Spacer(Modifier.height(6.dp))
+                                Text(label.uppercase(),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = Hb.Paper.copy(alpha = 0.75f))
+                            }
                         }
                     }
+                    Spacer(Modifier.height(8.dp))
+                    Box(Modifier.fillMaxWidth().height(2.dp).background(Hb.SteelLine))
                 }
             }
             SectionTitle("Outstanding aging")
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(AgingBucket.CURRENT to "Not yet due",
-                        AgingBucket.DAYS_1_30 to "1–30 days overdue",
-                        AgingBucket.DAYS_31_60 to "31–60 days",
-                        AgingBucket.DAYS_61_90 to "61–90 days",
-                        AgingBucket.OVER_90 to "Over 90 days").forEach { (bucket, label) ->
-                        Row(Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(label)
-                            MoneyText(aging[bucket] ?: 0, currency, bold = true)
+            LedgerCard(Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    listOf(AgingBucket.CURRENT to ("Not yet due" to Hb.StampGrey),
+                        AgingBucket.DAYS_1_30 to ("1–30 days overdue" to Hb.StampAmber),
+                        AgingBucket.DAYS_31_60 to ("31–60 days" to Color(0xFFD35400)),
+                        AgingBucket.DAYS_61_90 to ("61–90 days" to Hb.StampRed),
+                        AgingBucket.OVER_90 to ("Over 90 days" to Hb.StampRed)
+                    ).forEach { (bucket, labelColor) ->
+                        val (label, color) = labelColor
+                        val cents = aging[bucket] ?: 0
+                        Column {
+                            Row(Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(label.uppercase(),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (cents > 0 && bucket != AgingBucket.CURRENT) color
+                                    else MaterialTheme.colorScheme.onSurfaceVariant)
+                                MoneyText(cents, currency, bold = true,
+                                    color = if (cents > 0 && bucket != AgingBucket.CURRENT) color
+                                    else MaterialTheme.colorScheme.onSurface)
+                            }
+                            Spacer(Modifier.height(5.dp))
+                            Box(Modifier.fillMaxWidth().height(10.dp)
+                                .background(MaterialTheme.colorScheme.surfaceVariant)) {
+                                Box(Modifier.fillMaxWidth(
+                                    (cents.toFloat() / maxAging).coerceIn(0f, 1f))
+                                    .height(10.dp).background(color))
+                            }
                         }
                     }
                 }
             }
             SectionTitle("Tax collected (paid invoices)")
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Total tax on paid invoices")
-                        MoneyText(taxCollected, currency, bold = true)
+            LedgerCard(Modifier.fillMaxWidth(), accent = Hb.Safety,
+                contentPadding = PaddingValues(start = 18.dp, end = 16.dp, top = 14.dp, bottom = 14.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text("TOTAL TAX ON PAID INVOICES",
+                            style = MaterialTheme.typography.labelMedium)
+                        MoneyText(taxCollected, currency, bold = true,
+                            style = MaterialTheme.typography.titleLarge)
                     }
                     taxByRate.toSortedMap().forEach { (rate, amt) ->
                         Row(Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("At ${com.singhsec.forgebill.core.bpsText(rate)}%")
+                            Text("At ${com.singhsec.forgebill.core.bpsText(rate)}%",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
                             MoneyText(amt, currency)
                         }
                     }
@@ -176,27 +227,40 @@ fun ReportsScreen(state: AppState, nav: (Route) -> Unit, back: () -> Unit) {
             if (byClient.isNotEmpty()) SectionTitle("Invoiced by client")
         }
         items(byClient) { (name, cents) ->
-            Card(Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(name, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                    MoneyText(cents, currency, bold = true)
+            LedgerCard(Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 13.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    InitialBlock(name, size = 40.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Text(name, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f),
+                        maxLines = 1)
+                    MoneyText(cents, currency, bold = true,
+                        style = MaterialTheme.typography.titleMedium)
                 }
             }
         }
         if (jobProfit.isNotEmpty()) {
             item { SectionTitle("Per-job profit (invoiced − expenses − time)") }
             items(jobProfit) { (job, invoiced, profit) ->
-                Card(Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                LedgerCard(Modifier.fillMaxWidth(),
+                    accent = if (profit >= 0) Hb.StampGreen else Hb.StampRed,
+                    contentPadding = PaddingValues(start = 18.dp, end = 16.dp, top = 13.dp, bottom = 13.dp)) {
+                    Row(horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(job, fontWeight = FontWeight.Bold)
                             Text("Invoiced ${Money.format(invoiced, currency)}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        MoneyText(profit, currency, bold = true,
-                            color = if (profit >= 0) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.error)
+                        Column(horizontalAlignment = Alignment.End) {
+                            MoneyText(profit, currency, bold = true,
+                                style = MaterialTheme.typography.titleLarge,
+                                color = if (profit >= 0) Hb.StampGreen else Hb.StampRed)
+                            Text(if (profit >= 0) "KEPT" else "UNDERWATER",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (profit >= 0) Hb.StampGreen else Hb.StampRed)
+                        }
                     }
                 }
             }

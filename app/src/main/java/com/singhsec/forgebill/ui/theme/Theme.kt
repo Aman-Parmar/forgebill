@@ -1,56 +1,126 @@
 package com.singhsec.forgebill.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
-val Ink = Color(0xFF1C1917)
-val Amber = Color(0xFFB45309)
-val AmberBright = Color(0xFFF59E0B)
-val Paper = Color(0xFFFAF7F2)
-val Forest = Color(0xFF14532D)
+/**
+ * HammerBill design tokens — "the jobsite ledger".
+ *
+ * Industrial premium: steel charcoal, work-order paper, and safety yellow used
+ * the way markings are used on a tool — sparingly, to point at what matters.
+ * Surfaces are squared-off plates and ruled ledger rows, never soft card stacks.
+ * Money is always tabular and oversized; status is a stamp, not a chip.
+ */
+object Hb {
+    val Steel = Color(0xFF171A1D)
+    val SteelRaised = Color(0xFF22262B)
+    val SteelLine = Color(0xFF343A41)
+    val Paper = Color(0xFFF4F1E8)
+    val PaperRaised = Color(0xFFFFFDF6)
+    val PaperLine = Color(0xFFD8D2C2)
+    val Ink = Color(0xFF191C1F)
+    val InkSoft = Color(0xFF4C5257)
+    val Safety = Color(0xFFFFC400)
+    val SafetyDeep = Color(0xFF8A6500)
+    val StampGreen = Color(0xFF1E7A34)
+    val StampRed = Color(0xFFB3261E)
+    val StampBlue = Color(0xFF24507E)
+    val StampAmber = Color(0xFF9A6200)
+    val StampGrey = Color(0xFF5B6066)
+    val JobsiteBlack = Color(0xFF0B0D0F)
+}
 
 private val LightColors = lightColorScheme(
-    primary = Amber, onPrimary = Color.White,
-    primaryContainer = Color(0xFFFDE8D7), onPrimaryContainer = Color(0xFF7C2D12),
-    secondary = Forest, onSecondary = Color.White,
-    secondaryContainer = Color(0xFFDCFCE7), onSecondaryContainer = Color(0xFF14532D),
-    tertiary = Color(0xFF92400E), onTertiary = Color.White,
-    tertiaryContainer = Color(0xFFFEF3C7), onTertiaryContainer = Color(0xFF78350F),
-    error = Color(0xFFB91C1C), onError = Color.White,
-    errorContainer = Color(0xFFFEE2E2), onErrorContainer = Color(0xFF7F1D1D),
-    background = Paper, onBackground = Ink,
-    surface = Color.White, onSurface = Ink,
-    surfaceVariant = Color(0xFFF0E9DE), onSurfaceVariant = Color(0xFF57534E),
+    primary = Hb.Safety, onPrimary = Hb.Steel,
+    primaryContainer = Color(0xFFFFE58A), onPrimaryContainer = Hb.Steel,
+    secondary = Hb.Steel, onSecondary = Hb.Paper,
+    secondaryContainer = Color(0xFFE3DED0), onSecondaryContainer = Hb.Ink,
+    tertiary = Hb.SafetyDeep, onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFFFF0BF), onTertiaryContainer = Color(0xFF4D3800),
+    error = Hb.StampRed, onError = Color.White,
+    errorContainer = Color(0xFFF9DEDC), onErrorContainer = Color(0xFF5F1410),
+    background = Hb.Paper, onBackground = Hb.Ink,
+    surface = Hb.PaperRaised, onSurface = Hb.Ink,
+    surfaceVariant = Color(0xFFECE7D8), onSurfaceVariant = Hb.InkSoft,
     surfaceContainerLowest = Color.White,
-    surfaceContainerLow = Color(0xFFFBF6EC),
-    surfaceContainer = Color(0xFFF7F0E1),
-    surfaceContainerHigh = Color(0xFFF0E7D3),
-    surfaceContainerHighest = Color(0xFFE8DCC3),
-    outline = Color(0xFFD6CDBD), outlineVariant = Color(0xFFE7DFCE),
+    surfaceContainerLow = Color(0xFFFBF8EF),
+    surfaceContainer = Color(0xFFF1ECDD),
+    surfaceContainerHigh = Color(0xFFE9E2CF),
+    surfaceContainerHighest = Color(0xFFDFD6BC),
+    outline = Color(0xFF8A8574), outlineVariant = Hb.PaperLine,
+    inverseSurface = Hb.Steel, inverseOnSurface = Hb.Paper,
+    inversePrimary = Hb.Safety,
 )
+
 private val DarkColors = darkColorScheme(
-    primary = AmberBright, onPrimary = Ink,
-    primaryContainer = Color(0xFF7C2D12), onPrimaryContainer = Color(0xFFFDE8D7),
-    secondary = Color(0xFF86EFAC), onSecondary = Color(0xFF052E16),
-    secondaryContainer = Color(0xFF14532D), onSecondaryContainer = Color(0xFFDCFCE7),
-    error = Color(0xFFFCA5A5), onError = Color(0xFF450A0A),
-    errorContainer = Color(0xFF7F1D1D), onErrorContainer = Color(0xFFFEE2E2),
-    background = Color(0xFF141210), onBackground = Color(0xFFF5F0E8),
-    surface = Color(0xFF201C19), onSurface = Color(0xFFF5F0E8),
-    surfaceVariant = Color(0xFF2C2622), onSurfaceVariant = Color(0xFFC9BFB2),
-    surfaceContainerLowest = Color(0xFF100E0C),
-    surfaceContainerLow = Color(0xFF1D1917),
-    surfaceContainer = Color(0xFF26211E),
-    surfaceContainerHigh = Color(0xFF302A26),
-    surfaceContainerHighest = Color(0xFF3B342F),
-    outline = Color(0xFF57534E), outlineVariant = Color(0xFF44403C),
+    primary = Hb.Safety, onPrimary = Hb.Steel,
+    primaryContainer = Color(0xFF4D3D00), onPrimaryContainer = Color(0xFFFFE58A),
+    secondary = Color(0xFFC9CDD2), onSecondary = Hb.Steel,
+    secondaryContainer = Hb.SteelRaised, onSecondaryContainer = Hb.Paper,
+    tertiary = Hb.Safety, onTertiary = Hb.Steel,
+    tertiaryContainer = Color(0xFF3D3000), onTertiaryContainer = Color(0xFFFFE58A),
+    error = Color(0xFFFF8A80), onError = Color(0xFF3B0A08),
+    errorContainer = Color(0xFF5F1B16), onErrorContainer = Color(0xFFF9DEDC),
+    background = Hb.JobsiteBlack, onBackground = Color(0xFFF2EFE6),
+    surface = Color(0xFF14171A), onSurface = Color(0xFFF2EFE6),
+    surfaceVariant = Hb.SteelRaised, onSurfaceVariant = Color(0xFFB9BEC4),
+    surfaceContainerLowest = Color.Black,
+    surfaceContainerLow = Color(0xFF111417),
+    surfaceContainer = Color(0xFF191D21),
+    surfaceContainerHigh = Color(0xFF22262B),
+    surfaceContainerHighest = Color(0xFF2C3138),
+    outline = Color(0xFF6E757D), outlineVariant = Hb.SteelLine,
+    inverseSurface = Hb.Paper, inverseOnSurface = Hb.Ink,
+    inversePrimary = Hb.SafetyDeep,
+)
+
+/** Squared plates. Nothing in HammerBill is a pill except a switch thumb. */
+private val HbShapes = Shapes(
+    extraSmall = RoundedCornerShape(2.dp),
+    small = RoundedCornerShape(3.dp),
+    medium = RoundedCornerShape(4.dp),
+    large = RoundedCornerShape(6.dp),
+    extraLarge = RoundedCornerShape(8.dp),
+)
+
+private val Sans = FontFamily.SansSerif
+
+private val HbTypography = Typography(
+    displayLarge = TextStyle(Sans, FontWeight.Black, 57.sp, 60.sp, letterSpacing = (-1).sp),
+    displayMedium = TextStyle(Sans, FontWeight.Black, 45.sp, 48.sp, letterSpacing = (-0.8).sp),
+    displaySmall = TextStyle(Sans, FontWeight.ExtraBold, 36.sp, 40.sp, letterSpacing = (-0.5).sp),
+    headlineLarge = TextStyle(Sans, FontWeight.Black, 32.sp, 36.sp, letterSpacing = (-0.5).sp),
+    headlineMedium = TextStyle(Sans, FontWeight.ExtraBold, 28.sp, 32.sp, letterSpacing = (-0.4).sp),
+    headlineSmall = TextStyle(Sans, FontWeight.ExtraBold, 23.sp, 27.sp, letterSpacing = (-0.3).sp),
+    titleLarge = TextStyle(Sans, FontWeight.ExtraBold, 21.sp, 25.sp),
+    titleMedium = TextStyle(Sans, FontWeight.Bold, 17.sp, 22.sp),
+    titleSmall = TextStyle(Sans, FontWeight.Bold, 15.sp, 19.sp, letterSpacing = 0.2.sp),
+    bodyLarge = TextStyle(Sans, FontWeight.Normal, 16.sp, 23.sp),
+    bodyMedium = TextStyle(Sans, FontWeight.Normal, 14.5.sp, 20.sp),
+    bodySmall = TextStyle(Sans, FontWeight.Normal, 13.sp, 17.sp),
+    labelLarge = TextStyle(Sans, FontWeight.ExtraBold, 14.sp, 18.sp, letterSpacing = 0.8.sp),
+    labelMedium = TextStyle(Sans, FontWeight.ExtraBold, 12.sp, 15.sp, letterSpacing = 1.sp),
+    labelSmall = TextStyle(Sans, FontWeight.ExtraBold, 10.5.sp, 13.sp, letterSpacing = 1.2.sp),
 )
 
 @Composable
 fun HammerBillTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (dark) DarkColors else LightColors, content = content)
+    MaterialTheme(
+        colorScheme = if (dark) DarkColors else LightColors,
+        shapes = HbShapes,
+        typography = HbTypography,
+        content = content,
+    )
 }

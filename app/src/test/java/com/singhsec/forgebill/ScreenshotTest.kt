@@ -16,7 +16,12 @@ import com.singhsec.forgebill.ui.DocDetailScreen
 import com.singhsec.forgebill.ui.DocEditorScreen
 import com.singhsec.forgebill.ui.DocumentsScreen
 import com.singhsec.forgebill.ui.ExpensesScreen
+import com.singhsec.forgebill.ui.CatalogScreen
 import com.singhsec.forgebill.ui.HomeScreen
+import com.singhsec.forgebill.ui.MileageScreen
+import com.singhsec.forgebill.ui.MoreScreen
+import com.singhsec.forgebill.ui.OnboardingScreen
+import com.singhsec.forgebill.ui.SettingsScreen
 import com.singhsec.forgebill.ui.PaywallScreen
 import com.singhsec.forgebill.ui.ReportsScreen
 import com.singhsec.forgebill.ui.TimerScreen
@@ -61,6 +66,15 @@ class ScreenshotTest {
     @Test fun phone08Expenses() = shot { ExpensesScreen(state, actions, {}, {}) }
     @Test fun phone09Paywall() = shot {
         PaywallScreen(state.copy(isPro = false), actions) {}
+    }
+    @Test fun phone11Onboarding() = shot { OnboardingScreen(state, actions) {} }
+    @Test fun phone12Toolbox() = shot { MoreScreen(state) {} }
+    @Test fun phone13Catalog() = shot { CatalogScreen(state, actions) {} }
+    @Test fun phone14Mileage() = shot { MileageScreen(state, actions, {}, {}) }
+    @Test fun phone15Settings() = shot { SettingsScreen(state, actions, {}, {}) }
+    @Test fun phone16HomeEmpty() = shot {
+        HomeScreen(state.copy(documents = emptyList(), payments = emptyList(),
+            timeEntries = emptyList())) {}
     }
     @Test fun phone10HomeDark() {
         composeRule.setContent {

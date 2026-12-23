@@ -42,7 +42,7 @@ class OutstandingWidget : GlanceAppWidget() {
         val overdue = overdueCents(docs, lines, payments, today, currency)
         val open = dao.openTimeEntry()
         val timerText = open?.let {
-            "⏱ ${formatDuration(it.elapsedSeconds(System.currentTimeMillis()))} · " +
+            "TIMER ${formatDuration(it.elapsedSeconds(System.currentTimeMillis()))} · " +
                 listOf(it.clientName, it.jobLabel).filter { s -> s.isNotBlank() }
                     .joinToString(" · ")
         } ?: "No timer running"
@@ -56,19 +56,23 @@ class OutstandingWidget : GlanceAppWidget() {
 
 @Composable
 private fun WidgetBody(outstanding: String, overdue: String, timer: String) {
+    // A steel plate on the home screen: what's owed, what's late, what's ticking.
     Column(
         modifier = GlanceModifier.fillMaxSize()
-            .background(ColorProvider(Color(0xFFFAF7F2), Color(0xFF1C1917)))
-            .padding(14.dp)
+            .background(ColorProvider(Color(0xFF171A1D), Color(0xFF171A1D)))
+            .padding(16.dp)
             .clickable(actionStartActivity<MainActivity>())
     ) {
-        Text("HammerBill · Outstanding",
-            style = TextStyle(fontSize = 12.sp, color = ColorProvider(Color(0xFF57534E), Color(0xFFD6D3D1))))
-        Text(outstanding, style = TextStyle(fontSize = 26.sp, fontWeight = FontWeight.Bold,
-            color = ColorProvider(Color(0xFF1C1917), Color(0xFFFAF7F2))))
-        Text(overdue, style = TextStyle(fontSize = 13.sp,
-            color = ColorProvider(Color(0xFF57534E), Color(0xFFD6D3D1))))
-        Text(timer, style = TextStyle(fontSize = 13.sp, color = ColorProvider(Color(0xFFB45309), Color(0xFFF59E0B))))
+        Text("HAMMERBILL · OUTSTANDING",
+            style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                color = ColorProvider(Color(0xFFFFC400), Color(0xFFFFC400))))
+        Text(outstanding, style = TextStyle(fontSize = 34.sp, fontWeight = FontWeight.Bold,
+            color = ColorProvider(Color(0xFFF4F1E8), Color(0xFFF4F1E8))))
+        Text(overdue.uppercase(), style = TextStyle(fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = ColorProvider(Color(0xFFFF8A80), Color(0xFFFF8A80))))
+        Text(timer, style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold,
+            color = ColorProvider(Color(0xFFFFC400), Color(0xFFFFC400))))
     }
 }
 

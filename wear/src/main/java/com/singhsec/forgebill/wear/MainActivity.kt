@@ -100,10 +100,13 @@ fun WearApp(initial: WearState.Snapshot? = null) {
             item {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Spacer(Modifier.height(18.dp))
-                    Text("HammerBill", style = MaterialTheme.typography.titleMedium,
-                        color = Color(0xFFF59E0B), fontWeight = FontWeight.Bold)
-                    Text("Outstanding ${snapshot.outstandingText}",
-                        style = MaterialTheme.typography.bodySmall, color = Color.LightGray)
+                    Text("HAMMERBILL", style = MaterialTheme.typography.labelMedium,
+                        color = Color(0xFFFFC400), fontWeight = FontWeight.Black)
+                    Text("OUTSTANDING", style = MaterialTheme.typography.labelSmall,
+                        color = Color.Gray)
+                    Text(snapshot.outstandingText,
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Black, color = Color.White)
                 }
             }
             val hasOpenTimer = snapshot.timerLabel.isNotBlank() || snapshot.timerRunning ||
@@ -120,9 +123,12 @@ fun WearApp(initial: WearState.Snapshot? = null) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(snapshot.timerLabel.ifBlank { "Job timer" },
                             style = MaterialTheme.typography.bodySmall, color = Color.LightGray)
+                        Text(if (snapshot.timerRunning) "● ON THE CLOCK" else "❚❚ PAUSED",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color(0xFFFFC400), fontWeight = FontWeight.Black)
                         Text(formatDuration(elapsed),
-                            style = MaterialTheme.typography.displaySmall,
-                            fontWeight = FontWeight.Bold, color = Color.White)
+                            style = MaterialTheme.typography.displayMedium,
+                            fontWeight = FontWeight.Black, color = Color.White, maxLines = 1)
                     }
                 }
                 item {
@@ -133,15 +139,15 @@ fun WearApp(initial: WearState.Snapshot? = null) {
                             snapshot = WearState.load(context)
                         }, modifier = Modifier.fillMaxWidth(),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFFB45309))) {
-                            Text("Pause")
+                                containerColor = Color(0xFFFFC400), contentColor = Color(0xFF171A1D))) {
+                            Text("PAUSE", fontWeight = FontWeight.Black)
                         }
                     } else {
                         Button(onClick = {
                             send("resume")
                             WearState.saveLocalTimer(context, true, elapsed, snapshot.timerLabel)
                             snapshot = WearState.load(context)
-                        }, modifier = Modifier.fillMaxWidth()) { Text("Resume") }
+                        }, modifier = Modifier.fillMaxWidth()) { Text("RESUME", fontWeight = FontWeight.Black) }
                     }
                 }
                 item {
@@ -149,7 +155,7 @@ fun WearApp(initial: WearState.Snapshot? = null) {
                         send("stop")
                         WearState.saveLocalTimer(context, false, 0, "")
                         snapshot = WearState.load(context)
-                    }, modifier = Modifier.fillMaxWidth()) { Text("Stop & save") }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("STOP & SAVE", fontWeight = FontWeight.Black, color = Color(0xFFFF8A80)) }
                 }
             } else if (!snapshot.isPro && initial == null) {
                 // Free: no start button on the watch (phone timer stays free).
@@ -173,15 +179,15 @@ fun WearApp(initial: WearState.Snapshot? = null) {
                     Button(onClick = { pickingClient = true },
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFFB45309))) {
-                        Text("Start job timer")
+                            containerColor = Color(0xFFFFC400), contentColor = Color(0xFF171A1D))) {
+                        Text("START TIMER", fontWeight = FontWeight.Black)
                     }
                 }
             }
             if (snapshot.todayJobs.isNotEmpty()) {
                 item {
-                    Text("Today", style = MaterialTheme.typography.titleSmall,
-                        color = Color(0xFFF59E0B))
+                    Text("TODAY", style = MaterialTheme.typography.labelMedium,
+                        color = Color(0xFFFFC400))
                 }
                 items(snapshot.todayJobs) { job ->
                     Text(job, style = MaterialTheme.typography.bodySmall,

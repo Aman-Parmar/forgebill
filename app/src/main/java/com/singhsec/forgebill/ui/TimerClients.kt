@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -22,13 +24,10 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -46,10 +45,12 @@ import androidx.compose.ui.unit.dp
 import com.singhsec.forgebill.core.Entitlements
 import com.singhsec.forgebill.core.Money
 import com.singhsec.forgebill.core.TimerMath
+import com.singhsec.forgebill.core.balanceCents
 import com.singhsec.forgebill.core.formatDuration
 import com.singhsec.forgebill.core.todayEpochDay
 import com.singhsec.forgebill.data.Client
 import com.singhsec.forgebill.data.TimeEntry
+import com.singhsec.forgebill.ui.theme.Hb
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.ZoneId
@@ -72,57 +73,76 @@ fun TimerScreen(state: AppState, actions: Actions, nav: (Route) -> Unit) {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            Spacer(Modifier.height(8.dp))
-            Text("Job timer", style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold)
-            Text("Time rounds to ${state.settings.timerIncrementMinutes}-minute billable " +
+            Spacer(Modifier.height(10.dp))
+            Eyebrow("On the clock")
+            Spacer(Modifier.height(4.dp))
+            Text("JOB TIMER", style = MaterialTheme.typography.headlineLarge)
+            Text("Rounds to ${state.settings.timerIncrementMinutes}-minute billable " +
                 "increments at ${Money.format(state.settings.hourlyRateCents, state.profile.currency)}/hr. " +
-                "Start and stop from your Wear OS watch too (Pro).",
+                "Phone timer is free; watch control is Pro.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall)
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(14.dp))
             if (open != null) {
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(20.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(listOf(open.clientName, open.jobLabel)
-                            .filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "Job" },
-                            fontWeight = FontWeight.Bold)
-                        Text(formatDuration(open.elapsedSeconds(now)),
-                            style = MaterialTheme.typography.displayMedium,
-                            fontWeight = FontWeight.Bold)
-                        val billable = TimerMath.billableMinutes(open.elapsedSeconds(now),
-                            state.settings.timerIncrementMinutes)
-                        Text("Billable: ${TimerMath.billableHoursText(billable)} hrs · " +
-                            Money.format(TimerMath.amountCents(billable, open.rateCents),
-                                state.profile.currency),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.height(14.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            if (open.isRunning) {
-                                OutlinedButton(onClick = { actions.pauseTimer(open) },
-                                    modifier = Modifier.weight(1f)) {
-                                    Icon(Icons.Filled.Pause, contentDescription = null)
-                                    Text(" Pause")
+                SteelPanel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
+                    Column {
+                        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(if (open.isRunning) "● RUNNING" else "❚❚ PAUSED",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = if (open.isRunning) Hb.Safety else Hb.Paper.copy(alpha = 0.6f))
+                            Spacer(Modifier.height(6.dp))
+                            Text(listOf(open.clientName, open.jobLabel)
+                                .filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "Job" },
+                                style = MaterialTheme.typography.titleLarge, color = Hb.Paper,
+                                maxLines = 2)
+                            Text(formatDuration(open.elapsedSeconds(now)),
+                                style = MaterialTheme.typography.displayLarge.copy(
+                                    fontFeatureSettings = "tnum"),
+                                color = Hb.Paper, maxLines = 1)
+                            val billable = TimerMath.billableMinutes(open.elapsedSeconds(now),
+                                state.settings.timerIncrementMinutes)
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Text("BILLABLE ${TimerMath.billableHoursText(billable)} HRS",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = Hb.Paper.copy(alpha = 0.65f))
+                                MoneyText(TimerMath.amountCents(billable, open.rateCents),
+                                    state.profile.currency, bold = true,
+                                    style = MaterialTheme.typography.titleLarge, color = Hb.Safety)
+                            }
+                            Spacer(Modifier.height(18.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                if (open.isRunning) {
+                                    HammerButton(onClick = { actions.pauseTimer(open) },
+                                        modifier = Modifier.weight(1.3f), height = 72.dp) {
+                                        Icon(Icons.Filled.Pause, contentDescription = null)
+                                        Text(" PAUSE", fontWeight = FontWeight.Black)
+                                    }
+                                } else {
+                                    HammerButton(onClick = { actions.resumeTimer(open) },
+                                        modifier = Modifier.weight(1.3f), height = 72.dp) {
+                                        Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                                        Text(" RESUME", fontWeight = FontWeight.Black)
+                                    }
                                 }
-                            } else {
-                                OutlinedButton(onClick = { actions.resumeTimer(open) },
-                                    modifier = Modifier.weight(1f)) {
-                                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                                    Text(" Resume")
+                                HammerButton(onClick = { actions.stopTimer(open) },
+                                    modifier = Modifier.weight(1f), height = 72.dp,
+                                    containerColor = Hb.Paper, contentColor = Hb.StampRed) {
+                                    Icon(Icons.Filled.Stop, contentDescription = null)
+                                    Text(" STOP", fontWeight = FontWeight.Black)
                                 }
                             }
-                            Button(onClick = { actions.stopTimer(open) },
-                                modifier = Modifier.weight(1f)) {
-                                Icon(Icons.Filled.Stop, contentDescription = null)
-                                Text(" Stop")
-                            }
+                            Spacer(Modifier.height(18.dp))
                         }
+                        HazardStripe()
                     }
                 }
             } else {
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                LedgerCard(Modifier.fillMaxWidth(), accent = Hb.Safety,
+                    contentPadding = PaddingValues(start = 18.dp, end = 16.dp, top = 16.dp, bottom = 16.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("START A JOB", style = MaterialTheme.typography.labelLarge)
                         if (state.clients.isNotEmpty()) {
                             PickerField("Client", clientName, state.clients.map { it.name }) { i ->
                                 clientId = state.clients[i].id
@@ -131,10 +151,10 @@ fun TimerScreen(state: AppState, actions: Actions, nav: (Route) -> Unit) {
                         }
                         LabeledField("Client name", clientName, { clientName = it; clientId = 0 })
                         LabeledField("Job (e.g. Kitchen rewire)", job, { job = it })
-                        Button(onClick = { actions.startTimer(clientId, clientName, job) },
-                            modifier = Modifier.fillMaxWidth()) {
+                        HammerButton(onClick = { actions.startTimer(clientId, clientName, job) },
+                            modifier = Modifier.fillMaxWidth(), height = 72.dp) {
                             Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                            Text(" Start timer")
+                            Text(" START TIMER", fontWeight = FontWeight.Black)
                         }
                     }
                 }
@@ -142,7 +162,7 @@ fun TimerScreen(state: AppState, actions: Actions, nav: (Route) -> Unit) {
             SectionTitle("Time entries")
             if (unbilled.isNotEmpty()) {
                 val chosen = finished.filter { it.id in selected }
-                Button(onClick = {
+                HammerButton(onClick = {
                     if (chosen.isNotEmpty()) {
                         if (!Entitlements.canCreateInvoice(state.isPro,
                                 state.invoicesThisMonth(todayEpochDay()))) nav(Route.Paywall)
@@ -151,7 +171,7 @@ fun TimerScreen(state: AppState, actions: Actions, nav: (Route) -> Unit) {
                         }
                     }
                 }, enabled = chosen.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
-                    Text("Add selected time to invoice (${chosen.size})")
+                    Text("ADD SELECTED TIME TO INVOICE (${chosen.size})", fontWeight = FontWeight.Black, maxLines = 1)
                 }
                 Spacer(Modifier.height(6.dp))
             }
@@ -180,8 +200,10 @@ private fun TimeEntryRow(state: AppState, entry: TimeEntry, selected: Boolean,
         state.settings.timerIncrementMinutes)
     val whenText = Instant.ofEpochMilli(entry.startMs).atZone(ZoneId.systemDefault())
         .format(DateTimeFormatter.ofPattern("MMM d, h:mm a"))
-    Card(Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+    LedgerCard(Modifier.fillMaxWidth(),
+        accent = if (entry.billedDocId != 0L) Hb.StampGreen else Hb.Safety,
+        contentPadding = PaddingValues(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             if (entry.billedDocId == 0L) {
                 Checkbox(checked = selected, onCheckedChange = { onToggle() })
             } else {
@@ -218,24 +240,25 @@ fun ClientsScreen(state: AppState, actions: Actions, nav: (Route) -> Unit) {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            Spacer(Modifier.height(8.dp))
-            Text("Clients", style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(10.dp))
+            Eyebrow("${state.clients.size} on the books")
+            Spacer(Modifier.height(4.dp))
+            Text("CLIENTS", style = MaterialTheme.typography.headlineLarge)
             if (!state.isPro) Text(
                 "Free plan: ${state.clients.size} of ${Entitlements.FREE_CLIENTS} clients.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(10.dp))
             OutlinedTextField(value = query, onValueChange = { query = it },
-                label = { Text("Search clients") },
+                placeholder = { Text("Search clients") },
                 leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Search") },
                 modifier = Modifier.fillMaxWidth(), singleLine = true)
             Spacer(Modifier.height(10.dp))
-            Button(onClick = {
+            HammerButton(onClick = {
                 if (Entitlements.canAddClient(state.isPro, state.clients.size))
                     nav(Route.ClientEdit(0)) else nav(Route.Paywall)
             }, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Filled.PersonAdd, contentDescription = null); Text(" Add client")
+                Icon(Icons.Filled.PersonAdd, contentDescription = null); Text(" ADD CLIENT", fontWeight = FontWeight.Black)
             }
         }
         if (clients.isEmpty()) {
@@ -243,15 +266,31 @@ fun ClientsScreen(state: AppState, actions: Actions, nav: (Route) -> Unit) {
         }
         items(clients, key = { it.id }) { client ->
             val clientDocs = state.documents.filter { it.clientId == client.id }
-            Card(Modifier.fillMaxWidth().clickable { nav(Route.ClientEdit(client.id)) }) {
-                Column(Modifier.padding(14.dp)) {
-                    Text(client.name, fontWeight = FontWeight.Bold)
-                    Text(listOf(client.email, client.phone).filter { it.isNotBlank() }
-                        .joinToString(" · ").ifBlank { "No contact details" },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("${clientDocs.size} document(s)",
-                        style = MaterialTheme.typography.bodySmall)
+            val owed = clientDocs.filter {
+                it.kind == com.singhsec.forgebill.data.DocKind.INVOICE
+            }.sumOf {
+                it.balanceCents(state.lines, state.payments).coerceAtLeast(0)
+            }
+            LedgerCard(Modifier.fillMaxWidth(), onClick = { nav(Route.ClientEdit(client.id)) },
+                contentPadding = PaddingValues(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    InitialBlock(client.name)
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(client.name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                        Text(listOf(client.email, client.phone).filter { it.isNotBlank() }
+                            .joinToString(" · ").ifBlank { "No contact details" },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        Text("${clientDocs.size} WORK ORDER${if (clientDocs.size == 1) "" else "S"}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    if (owed > 0) Column(horizontalAlignment = Alignment.End) {
+                        MoneyText(owed, state.profile.currency, bold = true,
+                            style = MaterialTheme.typography.titleMedium)
+                        Text("OWED", style = MaterialTheme.typography.labelSmall, color = Hb.StampRed)
+                    }
                 }
             }
         }
@@ -273,25 +312,28 @@ fun ClientEditScreen(state: AppState, actions: Actions, clientId: Long, back: ()
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = back) { Icon(Icons.Filled.ArrowBack, contentDescription = "Back") }
-            Text(if (existing == null) "New client" else "Edit client",
-                style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Column {
+                Eyebrow("Directory")
+                Text(if (existing == null) "NEW CLIENT" else "EDIT CLIENT",
+                    style = MaterialTheme.typography.headlineMedium)
+            }
         }
         LabeledField("Name / business", name, { name = it })
         LabeledField("Email", email, { email = it })
         LabeledField("Phone", phone, { phone = it })
         LabeledField("Address", address, { address = it }, singleLine = false, minLines = 2)
         LabeledField("Notes", notes, { notes = it }, singleLine = false, minLines = 2)
-        Button(onClick = {
+        HammerButton(onClick = {
             if (name.isNotBlank()) {
                 actions.saveClient((existing ?: Client(name = name)).copy(
                     name = name.trim(), email = email.trim(), phone = phone.trim(),
                     address = address.trim(), notes = notes.trim()))
                 back()
             }
-        }, modifier = Modifier.fillMaxWidth()) { Text("Save client") }
+        }, modifier = Modifier.fillMaxWidth(), height = 62.dp) { Text("SAVE CLIENT", fontWeight = FontWeight.Black) }
         if (existing != null) {
-            OutlinedButton(onClick = { showDelete = true }, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Filled.Delete, contentDescription = null); Text(" Delete client")
+            HammerOutlineButton(onClick = { showDelete = true }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Filled.Delete, contentDescription = null); Text(" DELETE CLIENT", fontWeight = FontWeight.Bold)
             }
             Text("Deleting a client does not delete their invoices.",
                 style = MaterialTheme.typography.bodySmall,

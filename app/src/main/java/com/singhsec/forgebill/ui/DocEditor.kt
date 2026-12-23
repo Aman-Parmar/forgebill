@@ -1,12 +1,18 @@
 package com.singhsec.forgebill.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -14,13 +20,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,6 +47,7 @@ import com.singhsec.forgebill.core.todayEpochDay
 import com.singhsec.forgebill.data.DocKind
 import com.singhsec.forgebill.data.Document
 import com.singhsec.forgebill.data.LineItem
+import com.singhsec.forgebill.ui.theme.Hb
 
 private data class LineDraft(
     var description: String = "",
@@ -147,14 +150,23 @@ fun DocEditorScreen(state: AppState, actions: Actions, docId: Long, kind: String
         actions.saveDocument(doc, lineItems) { id -> nav(Route.DocDetail(id)) }
     }
 
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        contentPadding = PaddingValues(bottom = 124.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
+            Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = back) { Icon(Icons.Filled.ArrowBack, contentDescription = "Back") }
-                Text("${if (existing == null) "New" else "Edit"} ${if (isEstimate) "estimate" else "invoice"}",
-                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Column(Modifier.weight(1f)) {
+                    Eyebrow(if (existing == null) "New work order" else "Edit work order")
+                    Text((if (isEstimate) "ESTIMATE" else "INVOICE") +
+                        (existing?.let { " ${it.number}" } ?: ""),
+                        style = MaterialTheme.typography.headlineMedium)
+                }
+                if (existing != null) StatusStamp(existing.status)
             }
+            Spacer(Modifier.height(6.dp))
             if (existing == null && !isEstimate && !state.isPro) {
                 Text("Free plan: ${state.invoicesThisMonth(todayEpochDay())} of " +
                     "${Entitlements.FREE_INVOICES_PER_MONTH} invoices used this month.",
@@ -179,12 +191,12 @@ fun DocEditorScreen(state: AppState, actions: Actions, docId: Long, kind: String
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(7, 14, 30).forEach { days ->
-                    FilterChip(selected = dueDay == issueDay + days,
+                    LedgerFilterChip(selected = dueDay == issueDay + days,
                         onClick = { dueDay = issueDay + days },
-                        label = { Text("Net $days") })
+                        label = { Text("NET $days", style = MaterialTheme.typography.labelMedium) })
                 }
-                FilterChip(selected = dueDay == issueDay,
-                    onClick = { dueDay = issueDay }, label = { Text("Due on receipt") })
+                LedgerFilterChip(selected = dueDay == issueDay,
+                    onClick = { dueDay = issueDay }, label = { Text("ON RECEIPT", style = MaterialTheme.typography.labelMedium) })
             }
             SectionTitle("Line items")
             if (state.catalog.isNotEmpty()) {
@@ -199,16 +211,22 @@ fun DocEditorScreen(state: AppState, actions: Actions, docId: Long, kind: String
             }
         }
         itemsIndexed(lines) { index, line ->
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LedgerCard(Modifier.fillMaxWidth(), accent = Hb.Safety,
+                contentPadding = PaddingValues(start = 18.dp, end = 14.dp, top = 12.dp, bottom = 14.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        LabeledField("Description", line.description,
-                            { lines[index] = line.copy(description = it) },
-                            Modifier.weight(1f))
+                        Text("${index + 1}".padStart(2, '0'),
+                            style = MaterialTheme.typography.labelLarge, color = Hb.SafetyDeep)
+                        Spacer(Modifier.width(8.dp))
+                        Text("LINE", style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.weight(1f))
                         IconButton(onClick = { if (lines.size > 1) lines.removeAt(index) }) {
                             Icon(Icons.Filled.Delete, contentDescription = "Remove line")
                         }
                     }
+                    LabeledField("Description", line.description,
+                        { lines[index] = line.copy(description = it) })
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         LabeledField("Qty", line.qty, { lines[index] = line.copy(qty = it) },
                             Modifier.weight(1f), KeyboardType.Decimal)
@@ -223,24 +241,29 @@ fun DocEditorScreen(state: AppState, actions: Actions, docId: Long, kind: String
                         LabeledField("${profile.defaultTaxName} %", line.taxPct,
                             { lines[index] = line.copy(taxPct = it) },
                             Modifier.weight(1f), KeyboardType.Decimal)
-                        FilterChip(selected = line.taxInclusive,
+                        LedgerFilterChip(selected = line.taxInclusive,
                             onClick = { lines[index] = line.copy(taxInclusive = !line.taxInclusive) },
-                            label = { Text("Tax incl.") })
+                            label = { Text("TAX INCL.", style = MaterialTheme.typography.labelMedium) })
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    LedgerDivider()
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text("LINE TOTAL", style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                         MoneyText(Money.lineTotalCents(parseQtyMilli(line.qty) ?: 0,
                             line.rateCents, parsePercentBps(line.discountPct) ?: 0),
-                            currency, bold = true)
+                            currency, bold = true,
+                            style = MaterialTheme.typography.titleLarge)
                     }
                 }
             }
         }
         item {
-            OutlinedButton(onClick = {
+            HammerOutlineButton(onClick = {
                 lines.add(LineDraft(taxPct = if (profile.defaultTaxBps > 0)
                     bpsText(profile.defaultTaxBps) else "", taxInclusive = profile.taxInclusive))
             }, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Filled.Add, contentDescription = null); Text(" Add line")
+                Icon(Icons.Filled.Add, contentDescription = null); Text(" ADD LINE", fontWeight = FontWeight.Black)
             }
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -250,37 +273,57 @@ fun DocEditorScreen(state: AppState, actions: Actions, docId: Long, kind: String
                     Modifier.weight(1f), KeyboardType.Decimal)
             }
             Spacer(Modifier.height(10.dp))
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Subtotal"); MoneyText(totals.subtotalCents, currency)
-                    }
-                    if (totals.discountCents > 0) Row(Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Discount"); MoneyText(-totals.discountCents, currency)
-                    }
-                    if (totals.taxCents > 0) Row(Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(profile.defaultTaxName); MoneyText(totals.taxCents, currency)
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Total", fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleMedium)
-                        MoneyText(totals.totalCents, currency, bold = true,
-                            style = MaterialTheme.typography.titleMedium)
-                    }
+            SteelPanel(Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp)) {
+                Column {
+                    Text("FOOTING", style = MaterialTheme.typography.labelSmall, color = Hb.Safety)
+                    Spacer(Modifier.height(8.dp))
+                    TotalsBlock(
+                        subtotalCents = totals.subtotalCents,
+                        discountCents = totals.discountCents,
+                        taxCents = totals.taxCents,
+                        taxLabel = profile.defaultTaxName,
+                        totalCents = totals.totalCents,
+                        currency = currency,
+                        onSteel = true,
+                    )
                 }
             }
             SectionTitle("PDF template")
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 listOf("Classic", "Modern", "Minimal").forEachIndexed { i, name ->
-                    FilterChip(selected = templateId == i,
-                        onClick = {
-                            if (Entitlements.canUseTemplate(state.isPro, i)) templateId = i
-                            else nav(Route.Paywall)
-                        },
-                        label = { Text(if (i > 0 && !state.isPro) "$name · Pro" else name) })
+                    val selected = templateId == i
+                    Column(
+                        Modifier.weight(1f)
+                            .border(if (selected) 2.5.dp else 1.dp,
+                                if (selected) Hb.Safety else MaterialTheme.colorScheme.outline,
+                                androidx.compose.foundation.shape.RoundedCornerShape(3.dp))
+                            .background(MaterialTheme.colorScheme.surface)
+                            .clickable {
+                                if (Entitlements.canUseTemplate(state.isPro, i)) templateId = i
+                                else nav(Route.Paywall)
+                            }
+                            .padding(10.dp),
+                    ) {
+                        // Mini paper preview in the template's own language.
+                        Box(Modifier.fillMaxWidth().height(54.dp)
+                            .background(Hb.PaperRaised)
+                            .border(1.dp, Hb.PaperLine)) {
+                            Column(Modifier.padding(6.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Box(Modifier.fillMaxWidth(if (i == 1) 1f else 0.55f).height(6.dp)
+                                    .background(if (i == 2) Hb.PaperLine else Hb.Steel))
+                                Box(Modifier.fillMaxWidth(0.85f).height(3.dp).background(Hb.PaperLine))
+                                Box(Modifier.fillMaxWidth(0.7f).height(3.dp).background(Hb.PaperLine))
+                                if (i != 2) Box(Modifier.fillMaxWidth(0.45f).height(5.dp)
+                                    .background(Hb.Safety))
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(name.uppercase(), style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1)
+                        if (i > 0 && !state.isPro) ProBadge()
+                    }
                 }
             }
             Spacer(Modifier.height(10.dp))
@@ -291,12 +334,28 @@ fun DocEditorScreen(state: AppState, actions: Actions, docId: Long, kind: String
                 Spacer(Modifier.height(8.dp))
                 Text(it, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
             }
-            Spacer(Modifier.height(14.dp))
-            Button(onClick = { save() }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (existing == null) "Save ${if (isEstimate) "estimate" else "invoice"}"
-                    else "Save changes")
-            }
             Spacer(Modifier.height(24.dp))
         }
+    }
+    // Anchored footing + save: the total never scrolls away from the thumb.
+    Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+        .background(MaterialTheme.colorScheme.surface)
+        .border(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        .padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column {
+                Text("TOTAL", style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                MoneyText(totals.totalCents, currency, bold = true,
+                    style = MaterialTheme.typography.titleLarge)
+            }
+            HammerButton(onClick = { save() }, modifier = Modifier.weight(1f), height = 62.dp) {
+                Text(if (existing == null)
+                    "SAVE ${if (isEstimate) "ESTIMATE" else "INVOICE"}"
+                    else "SAVE CHANGES", fontWeight = FontWeight.Black, maxLines = 1)
+            }
+        }
+    }
     }
 }

@@ -44,9 +44,9 @@ class TileService : Material3TileService() {
                             .setLayout(
                                 LayoutElementBuilders.Layout.Builder()
                                     .setRoot(primaryLayout(
-                                        titleSlot = { text("HammerBill".layoutString) },
+                                        titleSlot = { text("HAMMERBILL".layoutString) },
                                         mainSlot = {
-                                            text("Outstanding ${snapshot.outstandingText}".layoutString)
+                                            text("Owed ${snapshot.outstandingText}".layoutString)
                                         },
                                         bottomSlot = { text(timerLine.layoutString) },
                                     ))
@@ -75,7 +75,7 @@ class OutstandingComplicationService : SuspendingComplicationDataSourceService()
         when (type) {
             ComplicationType.SHORT_TEXT -> ShortTextComplicationData.Builder(
                 PlainComplicationText.Builder(outstanding).build(),
-                PlainComplicationText.Builder("Outstanding").build()
+                PlainComplicationText.Builder("Owed").build()
             ).setTapAction(
                 android.app.PendingIntent.getActivity(
                     this, 0,
