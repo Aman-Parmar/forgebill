@@ -546,7 +546,7 @@ private fun PlanCard(title: String, price: String, period: String, note: String,
                      highlighted: Boolean = false, selected: Boolean = false,
                      onBuy: () -> Unit) {
     LedgerCard(Modifier.fillMaxWidth()
-            .androidx.compose.foundation.clickable { onBuy() }
+            .clickable { onBuy() }
             .semantics { this.selected = selected },
         accent = if (selected) Hb.Safety else null,
         contentPadding = PaddingValues(start = if (highlighted) 20.dp else 16.dp,
