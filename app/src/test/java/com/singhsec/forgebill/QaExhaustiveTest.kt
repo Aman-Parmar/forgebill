@@ -608,7 +608,7 @@ class QaExhaustiveTest {
         assertEquals(1, one.size)
         // Footer: payment/notes/terms all present, long text wrapped.
         val profile = BusinessProfile(name = "Biz",
-            paymentInstructions = (1..60).joinToString(" ") { "pay" })
+            paymentInstructions = (1..200).joinToString(" ") { "pay" })
         val footer = PdfGenerator.footerLines(profile,
             doc(1).copy(notes = "a note", terms = "some terms"))
         assertTrue(footer.any { it.text == "PAYMENT" })

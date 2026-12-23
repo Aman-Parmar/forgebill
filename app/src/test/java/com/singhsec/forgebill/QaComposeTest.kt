@@ -208,6 +208,8 @@ class QaComposeTest {
         text("SHARE PDF").assertIsDisplayed()
         rule.mainClock.autoAdvance = false
         text("RECORD PAYMENT").performScrollTo().performClick()
+        rule.mainClock.advanceTimeBy(2000)
+        rule.mainClock.autoAdvance = true
         text("Record payment").assertIsDisplayed()
         rule.onAllNodesWithText("Save")[0].performClick()
         assertEquals(10000L, payment?.amountCents) // defaults to full balance
@@ -237,6 +239,8 @@ class QaComposeTest {
         show { ExpensesScreen(AppState(isPro = false), Actions(), { route = it }, {}) }
         text("No expenses yet").assertIsDisplayed()
         text("ADD EXPENSE").performClick()
+        rule.mainClock.advanceTimeBy(2000)
+        rule.mainClock.autoAdvance = true
         assertEquals(Route.Paywall, route)
     }
 
@@ -258,6 +262,8 @@ class QaComposeTest {
         text("No trips yet").assertIsDisplayed()
         rule.mainClock.autoAdvance = false
         text("LOG TRIP").performClick()
+        rule.mainClock.advanceTimeBy(2000)
+        rule.mainClock.autoAdvance = true
         rule.onNodeWithContentDescription("Odometer start").performTextInput("1000")
         rule.onNodeWithContentDescription("Odometer end").performTextInput("1018.4")
         rule.onAllNodesWithText("Save")[0].performClick()
@@ -271,6 +277,8 @@ class QaComposeTest {
         text("No saved items yet").assertIsDisplayed()
         rule.mainClock.autoAdvance = false
         text("ADD ITEM").performClick()
+        rule.mainClock.advanceTimeBy(2000)
+        rule.mainClock.autoAdvance = true
         rule.onNodeWithContentDescription("Name").performTextInput("Call-out fee")
         rule.onAllNodesWithText("Save")[0].performClick()
         assertEquals("Call-out fee", savedName)
