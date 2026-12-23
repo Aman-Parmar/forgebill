@@ -10,7 +10,7 @@ permission, no payment processing, no tax advice** — arithmetic and records
 only.
 
 - Phone: Kotlin, Compose Material 3, Room, DataStore, WorkManager, Glance,
-  Play Billing 9.2.1. compile/target SDK 36, minSdk 26.
+  Play Billing 9.2.1. compileSdk 37 (Dec 2026 AndroidX requires it), target SDK 36, minSdk 26.
 - Wear OS: Compose for Wear OS, Tile, complication, Data Layer sync.
   target SDK 35, minSdk 30.
 - Money is integer cents everywhere; unit tests cover tax
