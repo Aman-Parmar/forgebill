@@ -37,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -361,13 +362,13 @@ fun SettingsScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back
                     Text("On this phone only: no account, server, ads or tracking. " +
                         "Records only — no payment processing, no tax advice.",
                         style = MaterialTheme.typography.bodyMedium)
-                    TextButton(onClick = {
+                    TextButton(colors = TextButtonDefaults.textButtonColors(contentColor = Hb.SafetyDeep), onClick = {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL)))
                     }) { Text("Privacy policy") }
-                    TextButton(onClick = {
+                    TextButton(colors = TextButtonDefaults.textButtonColors(contentColor = Hb.SafetyDeep), onClick = {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SUPPORT_URL)))
                     }) { Text("Support") }
-                    TextButton(onClick = {
+                    TextButton(colors = TextButtonDefaults.textButtonColors(contentColor = Hb.SafetyDeep), onClick = {
                         context.startActivity(Intent(Intent.ACTION_SENDTO,
                             Uri.parse("mailto:$SUPPORT_EMAIL")))
                     }) { Text("Email $SUPPORT_EMAIL") }
@@ -380,7 +381,7 @@ fun SettingsScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back
     }
     message?.let { msg ->
         AlertDialog(onDismissRequest = { message = null }, title = { Text(msg) },
-            confirmButton = { TextButton(onClick = { message = null }) { Text("OK") } })
+            confirmButton = { TextButton(colors = TextButtonDefaults.textButtonColors(contentColor = Hb.SafetyDeep), onClick = { message = null }) { Text("OK") } })
     }
 }
 
@@ -485,10 +486,10 @@ fun PaywallScreen(state: AppState, actions: Actions, back: () -> Unit) {
                 Text("RESTORE PURCHASES", fontWeight = FontWeight.Black)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = {
+                TextButton(colors = TextButtonDefaults.textButtonColors(contentColor = Hb.SafetyDeep), onClick = {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL)))
                 }) { Text("Privacy") }
-                TextButton(onClick = {
+                TextButton(colors = TextButtonDefaults.textButtonColors(contentColor = Hb.SafetyDeep), onClick = {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SUPPORT_URL)))
                 }) { Text("Support") }
             }
@@ -499,7 +500,7 @@ fun PaywallScreen(state: AppState, actions: Actions, back: () -> Unit) {
         AlertDialog(onDismissRequest = { actions.clearBillingMessage() },
             title = { Text(msg) },
             confirmButton = {
-                TextButton(onClick = { actions.clearBillingMessage() }) { Text("OK") }
+                TextButton(colors = TextButtonDefaults.textButtonColors(contentColor = Hb.SafetyDeep), onClick = { actions.clearBillingMessage() }) { Text("OK") }
             })
     }
 }
@@ -594,7 +595,7 @@ fun OnboardingScreen(state: AppState, actions: Actions, done: () -> Unit) {
                     Text(if (page == pages.lastIndex) "SET UP MY BUSINESS" else "CONTINUE",
                         fontWeight = FontWeight.Black)
                 }
-                TextButton(onClick = { page = pages.size }, modifier = Modifier.fillMaxWidth()) {
+                TextButton(colors = TextButtonDefaults.textButtonColors(contentColor = Hb.SafetyDeep), onClick = { page = pages.size }, modifier = Modifier.fillMaxWidth()) {
                     Text("Skip — set up now")
                 }
             } else {
