@@ -105,7 +105,7 @@ fun WearApp(initial: WearState.Snapshot? = null) {
                     Text("OUTSTANDING", style = MaterialTheme.typography.labelSmall,
                         color = Color.Gray)
                     Text(snapshot.outstandingText,
-                        style = MaterialTheme.typography.headlineMedium,
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Black, color = Color.White)
                 }
             }

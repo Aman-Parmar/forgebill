@@ -440,7 +440,7 @@ fun RecurringScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, bac
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         HammerButton(onClick = {
-                            if (template == null) return@Button
+                            if (template == null) return@HammerButton
                             if (!com.singhsec.forgebill.core.Entitlements.canCreateInvoice(
                                     state.isPro, state.invoicesThisMonth(
                                         com.singhsec.forgebill.core.todayEpochDay()))) {
