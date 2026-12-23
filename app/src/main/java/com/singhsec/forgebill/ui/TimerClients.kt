@@ -278,7 +278,7 @@ fun ClientsScreen(state: AppState, actions: Actions, nav: (Route) -> Unit) {
                     InitialBlock(client.name)
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(client.name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                        Text(client.name, style = MaterialTheme.typography.titleMedium, maxLines = 2)
                         Text(listOf(client.email, client.phone).filter { it.isNotBlank() }
                             .joinToString(" · ").ifBlank { "No contact details" },
                             style = MaterialTheme.typography.bodySmall,
