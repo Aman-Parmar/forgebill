@@ -76,8 +76,6 @@ private fun MoreRow(icon: ImageVector, title: String, subtitle: String,
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (pro && !isPro) ProBadge()
             Text("  ›", style = MaterialTheme.typography.titleLarge,
@@ -95,9 +93,6 @@ fun MoreScreen(state: AppState, nav: (Route) -> Unit) {
             Eyebrow(state.profile.name.ifBlank { "HammerBill" })
             Spacer(Modifier.height(4.dp))
             Text("TOOLBOX", style = MaterialTheme.typography.headlineLarge)
-            Text("Everything else in the truck, in one place.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(8.dp))
         }
         item { MoreRow(Icons.Filled.Business, "Business profile",
@@ -318,7 +313,7 @@ fun SettingsScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Overdue & recurring reminders", fontWeight = FontWeight.Medium)
-                    Text("Local notifications. HammerBill never messages your clients.",
+                    Text("Never messages your clients.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -329,8 +324,7 @@ fun SettingsScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back
                 })
             }
             SectionTitle("Export & backup — always free")
-            Text("JSON backup covers records and settings. Logo and receipt " +
-                "photos are files on this phone and are not included.",
+            Text("Records & settings. Photos not included.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             HammerOutlineButton(onClick = { csvInvoices.launch("hammerbill-invoices.csv") },
@@ -364,9 +358,8 @@ fun SettingsScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back
             SectionTitle("About")
             LedgerCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("HammerBill keeps everything on this phone: no account, " +
-                        "no server, no ads, no tracking. It does arithmetic and records " +
-                        "only — it does not process payments and does not give tax advice.",
+                    Text("On this phone only: no account, server, ads or tracking. " +
+                        "Records only — no payment processing, no tax advice.",
                         style = MaterialTheme.typography.bodyMedium)
                     TextButton(onClick = {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL)))
@@ -413,8 +406,7 @@ fun PaywallScreen(state: AppState, actions: Actions, back: () -> Unit) {
                                 ProBadge()
                             }
                             Spacer(Modifier.height(6.dp))
-                            Text("Manage or cancel anytime in Google Play subscriptions. " +
-                                "Your records and exports stay yours either way.",
+                            Text("Manage in Google Play. Records stay yours.",
                                 color = Hb.Paper.copy(alpha = 0.75f))
                         }
                         HazardStripe()
@@ -427,9 +419,7 @@ fun PaywallScreen(state: AppState, actions: Actions, back: () -> Unit) {
                             Text("PAYS FOR ITSELF WITH ONE INVOICE",
                                 style = MaterialTheme.typography.headlineMedium, color = Hb.Paper)
                             Spacer(Modifier.height(8.dp))
-                            Text("A year of Pro costs less than most call-out fees. " +
-                                "No account, no server, no ads — your books stay on this phone, " +
-                                "and the free plan never locks your records.",
+                            Text("Less than a call-out fee. Records never locked.",
                                 color = Hb.Paper.copy(alpha = 0.78f),
                                 style = MaterialTheme.typography.bodyMedium)
                         }
@@ -486,8 +476,7 @@ fun PaywallScreen(state: AppState, actions: Actions, back: () -> Unit) {
                     actions.buy(Products.LIFETIME)
                 }
                 Spacer(Modifier.height(10.dp))
-                Text("Prices shown from Google Play where available. Existing records " +
-                    "are never locked, on any plan, ever.",
+                Text("Prices from Google Play where available.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -561,14 +550,11 @@ fun OnboardingScreen(state: AppState, actions: Actions, done: () -> Unit) {
     var currency by remember { mutableStateOf(state.profile.currency) }
     val pages = listOf(
         "Bill from the job site" to
-            "Invoices and estimates in under a minute, professional PDF shared " +
-            "through your own email or messages.",
+            "Invoice in under a minute. Share the PDF your way.",
         "Your data never leaves this phone" to
-            "No account, no server, no ads, no tracking. Export CSV or a backup " +
-            "anytime — always free.",
+            "No account or server. Export is always free.",
         "Time becomes invoice lines" to
-            "Run the job timer on your phone or watch, then add billable time " +
-            "to an invoice in one tap.",
+            "Phone or watch. One tap to invoice.",
     )
     Column(Modifier.fillMaxSize()) {
         SteelPanel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
@@ -578,7 +564,7 @@ fun OnboardingScreen(state: AppState, actions: Actions, done: () -> Unit) {
                     Spacer(Modifier.height(8.dp))
                     Text("HAMMERBILL", style = MaterialTheme.typography.displaySmall,
                         color = Hb.Paper)
-                    Text("Invoices, estimates & job timer for people who work with their hands.",
+                    Text("Invoices · Estimates · Job timer",
                         color = Hb.Paper.copy(alpha = 0.75f),
                         style = MaterialTheme.typography.bodyMedium)
                 }
@@ -615,9 +601,6 @@ fun OnboardingScreen(state: AppState, actions: Actions, done: () -> Unit) {
                 Eyebrow("One minute")
                 Spacer(Modifier.height(6.dp))
                 Text("SET UP YOUR BUSINESS", style = MaterialTheme.typography.headlineMedium)
-                Text("Name and currency. Everything else can wait until the first invoice.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(18.dp))
                 LabeledField("Business name", businessName, { businessName = it })
                 Spacer(Modifier.height(12.dp))
@@ -634,8 +617,7 @@ fun OnboardingScreen(state: AppState, actions: Actions, done: () -> Unit) {
                 }, modifier = Modifier.fillMaxWidth(), height = 64.dp) {
                     Text("START INVOICING", fontWeight = FontWeight.Black)
                 }
-                Text("HammerBill does arithmetic and records only — no payment " +
-                    "processing, no tax advice.",
+                Text("Records only — no payment processing, no tax advice.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 12.dp))

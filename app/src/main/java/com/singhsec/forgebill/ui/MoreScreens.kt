@@ -113,7 +113,7 @@ fun ExpensesScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back
         }
         if (state.expenses.isEmpty()) {
             item { EmptyState("No expenses yet",
-                "Track materials, fuel and fees per job so you know what each job really made.") }
+                "Materials, fuel, fees — per job.") }
         }
         items(state.expenses, key = { it.id }) { expense ->
             LedgerCard(Modifier.fillMaxWidth()) {
@@ -217,8 +217,7 @@ fun MileageScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back:
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             ScreenHeader("Mileage", back)
-            Text("${qtyText(totalMiles)} miles recorded · manual odometer entries, " +
-                "no location tracking.",
+            Text("${qtyText(totalMiles)} miles · no location tracking",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(8.dp))
@@ -246,7 +245,7 @@ fun MileageScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back:
         }
         if (state.mileage.isEmpty()) {
             item { EmptyState("No trips yet",
-                "Log odometer readings per job and bill mileage at your rate.") }
+                "Log trips. Bill the miles.") }
         }
         items(state.mileage, key = { it.id }) { trip ->
             LedgerCard(Modifier.fillMaxWidth()) {
@@ -332,9 +331,6 @@ fun CatalogScreen(state: AppState, actions: Actions, back: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             ScreenHeader("Price list", back)
-            Text("Saved services and rates you can drop into any invoice.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(8.dp))
             HammerButton(onClick = { editing = null; showForm = true },
                 modifier = Modifier.fillMaxWidth()) {
@@ -343,7 +339,7 @@ fun CatalogScreen(state: AppState, actions: Actions, back: () -> Unit) {
         }
         if (state.catalog.isEmpty()) {
             item { EmptyState("No saved items yet",
-                "Add your call-out fee, hourly rate and common materials once, reuse forever.") }
+                "Call-out fee, hourly rate, common materials.") }
         }
         items(state.catalog, key = { it.id }) { item ->
             LedgerCard(Modifier.fillMaxWidth()) {
@@ -407,7 +403,7 @@ fun RecurringScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, bac
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             ScreenHeader("Recurring invoices", back)
-            Text("Templates HammerBill reminds you to issue. Nothing is ever sent automatically.",
+            Text("Reminders only. Nothing sends automatically.",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(8.dp))
@@ -420,7 +416,7 @@ fun RecurringScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, bac
         }
         if (state.recurring.isEmpty()) {
             item { EmptyState("No recurring templates",
-                "Monthly retainers, maintenance plans, rent — set it once, get reminded each cycle.") }
+                "Retainers and maintenance plans.") }
         }
         items(state.recurring, key = { it.id }) { rec ->
             val template = state.documents.firstOrNull { it.id == rec.templateDocId }

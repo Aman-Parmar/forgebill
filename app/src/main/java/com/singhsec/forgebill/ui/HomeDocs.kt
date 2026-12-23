@@ -138,9 +138,6 @@ fun HomeScreen(state: AppState, nav: (Route) -> Unit) {
                                     color = Hb.Paper.copy(alpha = 0.6f))
                                 MoneyText(paidThisMonth, currency, bold = true,
                                     style = MaterialTheme.typography.titleLarge, color = Hb.Paper)
-                                Text("Received, not promised",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Hb.Paper.copy(alpha = 0.6f))
                             }
                         }
                         Spacer(Modifier.height(18.dp))
@@ -179,8 +176,7 @@ fun HomeScreen(state: AppState, nav: (Route) -> Unit) {
             item {
                 EmptyState(
                     "No work orders yet",
-                    "Write your first invoice in under a minute — client, lines, done. " +
-                        "It lives on this phone. No account, no server, no chasing a login on site.",
+                    "Client, lines, done. On this phone only.",
                     "Create invoice",
                 ) { nav(Route.DocEdit(0, DocKind.INVOICE)) }
             }
@@ -367,8 +363,7 @@ fun DocumentsScreen(state: AppState, nav: (Route) -> Unit) {
             item {
                 EmptyState(
                     "Nothing on this hook",
-                    "No work orders match. Clear the search, or write a new invoice " +
-                        "and get it sent before you leave the driveway.",
+                    "No matches. Write a new invoice.",
                     "New invoice",
                 ) { nav(Route.DocEdit(0, DocKind.INVOICE)) }
             }

@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.singhsec.forgebill.data.DocKind
 import com.singhsec.forgebill.ui.Actions
@@ -86,6 +88,30 @@ class ScreenshotTest {
                 }
             }
         }
+        composeRule.onRoot().captureRoboImage()
+    }
+    @Test fun phone18SettingsExport() {
+        composeRule.setContent {
+            HammerBillTheme(dark = false) {
+                Scaffold(Modifier.fillMaxSize()) { padding ->
+                    Box(Modifier.padding(padding)) { SettingsScreen(state, actions, {}, {}) }
+                }
+            }
+        }
+        repeat(3) { composeRule.onRoot().performTouchInput { swipeUp() } }
+        composeRule.onRoot().captureRoboImage()
+    }
+    @Test fun phone19PaywallPlans() {
+        composeRule.setContent {
+            HammerBillTheme(dark = false) {
+                Scaffold(Modifier.fillMaxSize()) { padding ->
+                    Box(Modifier.padding(padding)) {
+                        PaywallScreen(state.copy(isPro = false), actions) {}
+                    }
+                }
+            }
+        }
+        repeat(2) { composeRule.onRoot().performTouchInput { swipeUp() } }
         composeRule.onRoot().captureRoboImage()
     }
     @Test fun phone10HomeDark() {

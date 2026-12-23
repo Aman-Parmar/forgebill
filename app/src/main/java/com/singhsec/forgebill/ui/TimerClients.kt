@@ -78,9 +78,8 @@ fun TimerScreen(state: AppState, actions: Actions, nav: (Route) -> Unit) {
             Eyebrow("On the clock")
             Spacer(Modifier.height(4.dp))
             Text("JOB TIMER", style = MaterialTheme.typography.headlineLarge)
-            Text("Rounds to ${state.settings.timerIncrementMinutes}-minute billable " +
-                "increments at ${Money.format(state.settings.hourlyRateCents, state.profile.currency)}/hr. " +
-                "Phone timer is free; watch control is Pro.",
+            Text("${state.settings.timerIncrementMinutes}-min increments · " +
+                "${Money.format(state.settings.hourlyRateCents, state.profile.currency)}/hr",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(14.dp))
@@ -179,7 +178,7 @@ fun TimerScreen(state: AppState, actions: Actions, nav: (Route) -> Unit) {
         }
         if (finished.isEmpty()) {
             item { EmptyState("No time logged yet",
-                "Start the timer on site, stop when done, then turn time into invoice lines in one tap.") }
+                "Start on site. Bill it in one tap.") }
         }
         items(finished, key = { it.id }) { entry ->
             TimeEntryRow(state, entry,
@@ -263,7 +262,7 @@ fun ClientsScreen(state: AppState, actions: Actions, nav: (Route) -> Unit) {
             }
         }
         if (clients.isEmpty()) {
-            item { EmptyState("No clients yet", "Add the people you bill. Their details stay on this phone.") }
+            item { EmptyState("No clients yet", "People you bill. Stored on this phone.") }
         }
         items(clients, key = { it.id }) { client ->
             val clientDocs = state.documents.filter { it.clientId == client.id }

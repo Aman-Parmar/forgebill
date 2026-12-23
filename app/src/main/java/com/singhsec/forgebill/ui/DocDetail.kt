@@ -317,7 +317,7 @@ fun DocDetailScreen(state: AppState, actions: Actions, docId: Long,
                     }
                     LabeledField("Note (optional)", note, { note = it })
                     payError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                    Text("HammerBill only records payments you received — it does not process payments.",
+                    Text("Records payments only — does not process them.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

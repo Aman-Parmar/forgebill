@@ -19,10 +19,10 @@ class WearScreenshotTest {
     @Test fun watch01TimerRunning() {
         composeRule.setContent {
             WearApp(initial = WearState.Snapshot(
-                outstandingText = "$2,431.08",
+                outstandingText = "$3,296.65",
                 clients = listOf(1L to "Maple Street Bakery", 4L to "Café Lumen"),
                 todayJobs = listOf("INV-1042 · Maple Street Bakery"),
-                isPro = true, timerRunning = true, timerElapsedSec = 47 * 60 + 12,
+                isPro = true, timerRunning = true, timerElapsedSec = 3600 + 47 * 60,
                 timerLabel = "Maple Street Bakery · Panel upgrade",
             ))
         }
@@ -32,7 +32,7 @@ class WearScreenshotTest {
     @Test fun watch02Start() {
         composeRule.setContent {
             WearApp(initial = WearState.Snapshot(
-                outstandingText = "$2,431.08",
+                outstandingText = "$3,296.65",
                 clients = listOf(1L to "Maple Street Bakery"),
                 todayJobs = listOf("EST-0218 · Café Lumen"),
                 isPro = true,

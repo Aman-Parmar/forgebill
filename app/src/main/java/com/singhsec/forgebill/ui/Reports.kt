@@ -48,8 +48,7 @@ fun ReportsScreen(state: AppState, nav: (Route) -> Unit, back: () -> Unit) {
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
             ScreenHeader("Reports", back)
             EmptyState("Reports are a Pro feature",
-                "Revenue by month and client, overdue aging, tax collected and per-job profit. " +
-                    "Your records and CSV export stay free either way.",
+                "Revenue, aging, tax, job profit. Export stays free.",
                 "See Pro") { nav(Route.Paywall) }
         }
         return
@@ -115,9 +114,6 @@ fun ReportsScreen(state: AppState, nav: (Route) -> Unit, back: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             ScreenHeader("Reports", back)
-            Text("The numbers behind getting paid — received, owed, and what each job kept.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall)
             if (otherCurrencyCount > 0) Text(
                 "Showing $currency only. $otherCurrencyCount invoice(s) in other " +
                     "currencies are not included in these totals.",
@@ -219,7 +215,7 @@ fun ReportsScreen(state: AppState, nav: (Route) -> Unit, back: () -> Unit) {
                             MoneyText(amt, currency)
                         }
                     }
-                    Text("Arithmetic summary only — not tax advice. Check figures with your accountant.",
+                    Text("Arithmetic only — not tax advice.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
