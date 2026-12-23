@@ -168,7 +168,7 @@ object Import {
     fun parse(json: String): ImportData {
         val root = JSONObject(json)
         require(root.optString("app") == "HammerBill") { "Not a HammerBill backup" }
-        require(!root.has("version") || root.optInt("version", -1) == 1) {
+        require(!root.has("version") || (root.opt("version") as? Number)?.toInt() == 1) {
             "Unsupported HammerBill backup version" }
         fun arr(key: String): List<JSONObject> {
             if (!root.has(key) || root.isNull(key)) return emptyList()

@@ -91,7 +91,7 @@ fun bpsText(bps: Int): String {
 /** Owed by one client: open invoices only, one currency only. */
 fun clientOwedCents(docs: List<Document>, lines: List<LineItem>, payments: List<Payment>,
                     today: Long, clientId: Long, currency: String): Long =
-    docs.filter { it.clientId == clientId && it.currency == currency &&
+    docs.filter { it.kind == DocKind.INVOICE && it.clientId == clientId && it.currency == currency &&
         it.effectiveStatus(lines, payments, today) in
             setOf(DocStatus.SENT, DocStatus.PARTIAL, DocStatus.OVERDUE) }
         .sumOf { it.balanceCents(lines, payments).coerceAtLeast(0) }
@@ -128,12 +128,14 @@ fun matchesDocumentFilter(doc: Document, lines: List<LineItem>, payments: List<P
 /** Reminder selection (worker + tests share this). */
 fun overdueInvoices(docs: List<Document>, lines: List<LineItem>,
                     payments: List<Payment>, today: Long): List<Document> =
-    docs.filter { it.effectiveStatus(lines, payments, today) == DocStatus.OVERDUE }
+    docs.filter { it.kind == DocKind.INVOICE &&
+        it.effectiveStatus(lines, payments, today) == DocStatus.OVERDUE }
 
 fun dueSoonInvoices(docs: List<Document>, lines: List<LineItem>, payments: List<Payment>,
                     today: Long, daysBeforeDue: Int): List<Document> =
     docs.filter {
-        it.dueEpochDay in today..(today + daysBeforeDue.coerceAtLeast(0)) &&
+        it.kind == DocKind.INVOICE &&
+            it.dueEpochDay in today..(today + daysBeforeDue.coerceAtLeast(0)) &&
             it.effectiveStatus(lines, payments, today) in
                 setOf(DocStatus.SENT, DocStatus.PARTIAL) &&
             it.balanceCents(lines, payments) > 0

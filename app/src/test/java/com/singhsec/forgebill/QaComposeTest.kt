@@ -145,7 +145,7 @@ class QaComposeTest {
         rule.onNodeWithContentDescription("Name / business").performTextInput("Acme 2")
         text("SAVE CLIENT").performClick()
         assertEquals("Acme 2", saved?.name); assertEquals(7L, saved?.id)
-        text("DELETE CLIENT").performScrollTo().performClick()
+        text("DELETE CLIENT").performClick()
         text("Delete Acme?").assertIsDisplayed()
         rule.onAllNodesWithText("Delete")[0].performClick()
         assertEquals(existing, deleted)
@@ -206,6 +206,7 @@ class QaComposeTest {
             setDocStatus = { _, s -> status = s })
         show { DocDetailScreen(state, actions, 1, {}, {}) }
         text("SHARE PDF").assertIsDisplayed()
+        rule.mainClock.autoAdvance = false
         text("RECORD PAYMENT").performScrollTo().performClick()
         text("Record payment").assertIsDisplayed()
         rule.onAllNodesWithText("Save")[0].performClick()
@@ -243,6 +244,7 @@ class QaComposeTest {
         var saved: Expense? = null
         show { ExpensesScreen(AppState(isPro = true),
             Actions(saveExpense = { saved = it }), {}, {}) }
+        rule.mainClock.autoAdvance = false
         text("ADD EXPENSE").performClick()
         rule.onNodeWithContentDescription("Amount").performTextInput("25.50")
         rule.onAllNodesWithText("Save")[0].performClick()
@@ -254,6 +256,7 @@ class QaComposeTest {
         show { MileageScreen(AppState(isPro = true),
             Actions(saveMileage = { saved = it }), {}, {}) }
         text("No trips yet").assertIsDisplayed()
+        rule.mainClock.autoAdvance = false
         text("LOG TRIP").performClick()
         rule.onNodeWithContentDescription("Odometer start").performTextInput("1000")
         rule.onNodeWithContentDescription("Odometer end").performTextInput("1018.4")
@@ -266,6 +269,7 @@ class QaComposeTest {
         show { CatalogScreen(AppState(), Actions(
             saveCatalog = { savedName = it.name }), {}) }
         text("No saved items yet").assertIsDisplayed()
+        rule.mainClock.autoAdvance = false
         text("ADD ITEM").performClick()
         rule.onNodeWithContentDescription("Name").performTextInput("Call-out fee")
         rule.onAllNodesWithText("Save")[0].performClick()
@@ -299,7 +303,7 @@ class QaComposeTest {
 
     @Test fun reportsProRenders() {
         show { ReportsScreen(sampleState(), {}, {}) }
-        text("Revenue received by month").assertIsDisplayed()
+        text("REVENUE RECEIVED BY MONTH").assertIsDisplayed()
         text("LAST 6 MONTHS").assertIsDisplayed()
     }
 
@@ -334,7 +338,7 @@ class QaComposeTest {
         var restored = false
         show { PaywallScreen(AppState(isPro = false), Actions(
             buy = { bought = it }, restore = { restored = true }), {}) }
-        text("Free vs Pro").assertIsDisplayed()
+        text("FREE VS PRO").assertIsDisplayed()
         text("MONTHLY").performScrollTo().performClick()
         text("CHOOSE MONTHLY").performScrollTo().performClick()
         assertEquals("hammerbill_pro_monthly", bought)

@@ -61,11 +61,7 @@ object PdfGenerator {
             pdf.finishPage(page)
         }
         val dir = File(context.cacheDir, "shared").apply { mkdirs() }
-        // Document numbers come from a user-editable prefix: never let one
-        // escape the shared cache dir.
-        val safeName = doc.number.replace(Regex("[^A-Za-z0-9._-]"), "_")
-            .trim('.', '_').ifBlank { "document" }
-        val file = File(dir, "$safeName.pdf")
+        val file = File(dir, safeFileName(doc.number))
         FileOutputStream(file).use { pdf.writeTo(it) }
         pdf.close()
         return file
@@ -77,8 +73,14 @@ object PdfGenerator {
         typeface = if (bold) Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) else Typeface.SANS_SERIF
     }
 
+    /** Document numbers come from a user-editable prefix: never let one
+     *  escape the shared cache dir. */
+    internal fun safeFileName(number: String): String =
+        number.replace(Regex("[^A-Za-z0-9._-]"), "_")
+            .trim('.', '_').ifBlank { "document" } + ".pdf"
+
     /** Split line items across pages by estimated rendered row height. */
-    private fun paginate(lines: List<LineItem>): List<List<LineItem>> {
+    internal fun paginate(lines: List<LineItem>): List<List<LineItem>> {
         if (lines.isEmpty()) return listOf(emptyList())
         val pages = mutableListOf<List<LineItem>>()
         var current = mutableListOf<LineItem>()
@@ -254,10 +256,10 @@ object PdfGenerator {
         }
     }
 
-    private data class FooterLine(val text: String, val size: Float, val bold: Boolean,
+    internal data class FooterLine(val text: String, val size: Float, val bold: Boolean,
                                   val color: Int, val height: Float)
 
-    private fun footerLines(profile: BusinessProfile, doc: Document): List<FooterLine> {
+    internal fun footerLines(profile: BusinessProfile, doc: Document): List<FooterLine> {
         val ink = Color.rgb(28, 25, 23); val gray = Color.rgb(87, 83, 78)
         val out = mutableListOf<FooterLine>()
         if (profile.paymentInstructions.isNotBlank()) {

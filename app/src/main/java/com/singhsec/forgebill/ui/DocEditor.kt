@@ -337,10 +337,6 @@ fun DocEditorScreen(state: AppState, actions: Actions, docId: Long, kind: String
             LabeledField("Notes", notes, { notes = it }, singleLine = false, minLines = 2)
             Spacer(Modifier.height(8.dp))
             LabeledField("Terms", terms, { terms = it }, singleLine = false, minLines = 2)
-            error?.let {
-                Spacer(Modifier.height(8.dp))
-                Text(it, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
-            }
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -349,6 +345,12 @@ fun DocEditorScreen(state: AppState, actions: Actions, docId: Long, kind: String
         .background(MaterialTheme.colorScheme.surface)
         .border(1.dp, MaterialTheme.colorScheme.outlineVariant)
         .padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Column {
+        error?.let {
+            Text(it, color = MaterialTheme.colorScheme.error,
+                fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+        }
         Row(verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Column {
@@ -362,6 +364,7 @@ fun DocEditorScreen(state: AppState, actions: Actions, docId: Long, kind: String
                     "SAVE ${if (isEstimate) "ESTIMATE" else "INVOICE"}"
                     else "SAVE CHANGES", fontWeight = FontWeight.Black, maxLines = 1)
             }
+        }
         }
     }
     }
