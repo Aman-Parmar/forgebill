@@ -11,7 +11,7 @@
 - **Support URL:** https://forgebill.singhsec.com/forgebill-support
 - **Icon:** docs/play/icon-512.png (512×512)
 - **Feature graphic:** docs/play/feature-graphic-1024x500.png (1024×500)
-- **Screenshots:** docs/screenshots/ (phone 1080×2400, watch round)
+- **Screenshots:** docs/play/screenshots/phone/ (8 curated story shots, upload in order) + docs/play/screenshots/wear/ (2). Full set: docs/screenshots/
 
 ## Full description (≤4000 chars)
 
