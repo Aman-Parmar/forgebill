@@ -19,7 +19,7 @@ data class AppSettings(
     val hourlyRateCents: Long = 7500,
     val mileageRateCents: Long = 70,
     val reminderDaysBeforeDue: Int = 3,
-    val remindersEnabled: Boolean = true,
+    val remindersEnabled: Boolean = false,
 )
 
 class SettingsStore(private val context: Context) {
@@ -41,7 +41,7 @@ class SettingsStore(private val context: Context) {
             hourlyRateCents = p[K.hourly] ?: 7500,
             mileageRateCents = p[K.mileage] ?: 70,
             reminderDaysBeforeDue = p[K.reminderDays] ?: 3,
-            remindersEnabled = p[K.reminders] ?: true,
+            remindersEnabled = p[K.reminders] ?: false,
         )
     }
 

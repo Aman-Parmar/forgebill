@@ -399,6 +399,9 @@ fun CatalogScreen(state: AppState, actions: Actions, back: () -> Unit) {
 @Composable
 fun RecurringScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back: () -> Unit) {
     var showForm by remember { mutableStateOf(false) }
+    // Notification permission is asked only after the first reminder is set.
+    val notifPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()) { }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
@@ -482,11 +485,19 @@ fun RecurringScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, bac
             },
             confirmButton = {
                 TextButton(onClick = {
-                    if (label.isNotBlank() && templateId != 0L) actions.saveRecurring(
-                        Recurring(label = label.trim(), templateDocId = templateId,
-                            clientId = invoices.firstOrNull { it.id == templateId }?.clientId ?: 0,
-                            frequencyDays = frequency.toIntOrNull()?.coerceAtLeast(1) ?: 30,
-                            nextEpochDay = nextDay))
+                    if (label.isNotBlank() && templateId != 0L) {
+                        actions.saveRecurring(
+                            Recurring(label = label.trim(), templateDocId = templateId,
+                                clientId = invoices.firstOrNull { it.id == templateId }?.clientId ?: 0,
+                                frequencyDays = frequency.toIntOrNull()?.coerceAtLeast(1) ?: 30,
+                                nextEpochDay = nextDay))
+                        if (!state.settings.remindersEnabled) {
+                            actions.saveSettings(
+                                state.settings.copy(remindersEnabled = true))
+                            notifPermission.launch(
+                                android.Manifest.permission.POST_NOTIFICATIONS)
+                        }
+                    }
                     showForm = false
                 }) { Text("Save") }
             },

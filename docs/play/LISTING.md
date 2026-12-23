@@ -1,7 +1,7 @@
 # HammerBill — Play listing copy
 
 - **App name / title (27/30 chars):** HammerBill: Invoice & Timer
-- **Short description (74/80):** Offline invoices, estimates & job timer for trades. No account, no server.
+- **Short description (71/80):** Invoices, estimates and job timer for trades. Offline. No account.
 - **Category:** Business
 - **Tags/ASO keywords:** invoice maker, estimate, quote, contractor, trades,
   freelancer, job timer, time tracking, billing, receipts, expenses, mileage,
@@ -11,7 +11,7 @@
 - **Support URL:** https://forgebill.singhsec.com/forgebill-support
 - **Icon:** docs/play/icon-512.png (512×512)
 - **Feature graphic:** docs/play/feature-graphic-1024x500.png (1024×500)
-- **Screenshots:** docs/play/screenshots/phone/ (8 curated story shots, upload in order) + docs/play/screenshots/wear/ (2). Full set: docs/screenshots/
+- **Screenshots:** docs/play/screenshots/phone/ (8 raw story shots 1080×1920, upload in order; headline-variant/ for Store Listing Experiment) + docs/play/screenshots/wear/ (2, 1:1). Alt text: docs/play/ALT-TEXT.md. Full set: docs/screenshots/
 
 ## Full description (≤4000 chars)
 
@@ -67,3 +67,8 @@ HammerBill does arithmetic and records only. It does not process payments
 and does not provide tax advice — check tax figures with your accountant.
 
 Questions? support@singhsec.com
+
+
+## Preview video (deferred)
+
+25s: start timer → stop → invoice line → share PDF. YouTube public/unlisted, ads off, embeddable. Not yet produced — needs device capture.

@@ -1,6 +1,25 @@
 package com.singhsec.forgebill
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.singhsec.forgebill.ui.HazardStripe
+import com.singhsec.forgebill.ui.theme.Hb
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -38,7 +57,7 @@ import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w360dp-h800dp-xxhdpi")
+@Config(sdk = [35], qualifiers = "w360dp-h640dp-xxhdpi")
 class ScreenshotTest {
     @get:Rule val composeRule = createComposeRule()
     private val state = sampleState()
@@ -114,6 +133,79 @@ class ScreenshotTest {
         repeat(2) { composeRule.onRoot().performTouchInput { swipeUp() } }
         composeRule.onRoot().captureRoboImage()
     }
+    @Test fun phone20EstimateConvert() {
+        composeRule.setContent {
+            HammerBillTheme(dark = false) {
+                Scaffold(Modifier.fillMaxSize()) { padding ->
+                    Box(Modifier.padding(padding)) {
+                        DocDetailScreen(state, actions, 4, {}, {})
+                    }
+                }
+            }
+        }
+        repeat(2) { composeRule.onRoot().performTouchInput { swipeUp() } }
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    /** Watch timer presented on a phone canvas for the Play phone set. */
+    @Test fun phone21WatchOnPhone() = shot {
+        Column(Modifier.fillMaxSize().background(Hb.Steel).padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center) {
+            Text("ON YOUR WRIST", color = Hb.Safety, fontWeight = FontWeight.Black,
+                fontSize = 13.sp, letterSpacing = 2.sp)
+            Spacer(Modifier.height(28.dp))
+            Box(Modifier.size(300.dp).clip(CircleShape).background(Hb.JobsiteBlack),
+                contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("● RUNNING", color = Hb.Safety, fontWeight = FontWeight.Black,
+                        fontSize = 13.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Text("1:47:00", color = Hb.Paper, fontWeight = FontWeight.Black,
+                        fontSize = 52.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Text("Maple Street Bakery", color = Hb.Paper.copy(alpha = 0.75f),
+                        fontSize = 15.sp)
+                    Text("Panel upgrade", color = Hb.Paper.copy(alpha = 0.55f),
+                        fontSize = 13.sp)
+                }
+            }
+            Spacer(Modifier.height(28.dp))
+            Text("Timer syncs to your phone invoice.",
+                color = Hb.Paper, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(20.dp))
+            Box(Modifier.fillMaxWidth()) { HazardStripe() }
+        }
+    }
+
+    @Test fun phone22HomeLargeText() {
+        composeRule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides
+                Density(density.density, fontScale = 1.3f)) {
+                HammerBillTheme(dark = false) {
+                    Scaffold(Modifier.fillMaxSize()) { padding ->
+                        Box(Modifier.padding(padding)) { HomeScreen(state) {} }
+                    }
+                }
+            }
+        }
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    @Test fun phone23PaywallDark() {
+        composeRule.setContent {
+            HammerBillTheme(dark = true) {
+                Scaffold(Modifier.fillMaxSize()) { padding ->
+                    Box(Modifier.padding(padding)) {
+                        PaywallScreen(state.copy(isPro = false), actions) {}
+                    }
+                }
+            }
+        }
+        composeRule.onRoot().captureRoboImage()
+    }
+
     @Test fun phone10HomeDark() {
         composeRule.setContent {
             HammerBillTheme(dark = true) {

@@ -6,7 +6,7 @@ Billing Library 9.2.1. Product IDs are hardcoded in
 | Product ID | Type | Price (USD) | Notes |
 |---|---|---|---|
 | `hammerbill_pro_monthly` | Subscription | $6.99 / month | Base plan: monthly, auto-renewing |
-| `hammerbill_pro_annual` | Subscription | $49.99 / year | Base plan: annual + **7-day free trial** introductory offer for new subscribers |
+| `hammerbill_pro_annual` | Subscription | $49.99 / year | Base plan: annual + free-trial introductory offer for new subscribers. **Play Console decision: set trial to 14 days** (matches Joist; invoicing value needs a real job cycle). App copy currently says 7-day — update paywall/listing copy to match the Console offer before release if 14d is chosen |
 | `hammerbill_pro_lifetime` | One-time (in-app product) | $99.99 | Non-consumable; acknowledge on purchase |
 
 - Free tier: 3 invoices/month, 5 clients, 1 PDF template, phone job timer,

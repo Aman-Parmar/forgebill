@@ -7,6 +7,8 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -388,6 +390,7 @@ fun SettingsScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back
 @Composable
 fun PaywallScreen(state: AppState, actions: Actions, back: () -> Unit) {
     val context = LocalContext.current
+    var selected by remember { mutableStateOf(Products.ANNUAL) }
     fun priceFor(id: String, fallback: String): String =
         state.offers.firstOrNull { it.productId == id }?.priceText
             ?.ifBlank { fallback } ?: fallback
@@ -395,7 +398,11 @@ fun PaywallScreen(state: AppState, actions: Actions, back: () -> Unit) {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            ScreenHeader("HammerBill Pro", back)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { ScreenHeader("HammerBill Pro", back) }
+                TextButton(colors = ButtonDefaults.textButtonColors(contentColor = Hb.SafetyDeep),
+                    onClick = back) { Text("CLOSE", fontWeight = FontWeight.Black) }
+            }
             if (state.isPro) {
                 SteelPanel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
                     Column {
@@ -464,17 +471,46 @@ fun PaywallScreen(state: AppState, actions: Actions, back: () -> Unit) {
                 }
                 Spacer(Modifier.height(6.dp))
                 PlanCard("Annual", priceFor(Products.ANNUAL, "$49.99"), "/ year",
-                    "7-day free trial, then billed yearly. Cancel anytime.",
-                    highlighted = true) {
-                    actions.buy(Products.ANNUAL)
+                    "≈ $4.17/month, billed yearly.",
+                    highlighted = true, selected = selected == Products.ANNUAL) {
+                    selected = Products.ANNUAL
                 }
                 Spacer(Modifier.height(10.dp))
                 PlanCard("Monthly", priceFor(Products.MONTHLY, "$6.99"), "/ month",
-                    "Billed monthly. Cancel anytime.") { actions.buy(Products.MONTHLY) }
+                    "Billed monthly. Cancel anytime.",
+                    selected = selected == Products.MONTHLY) { selected = Products.MONTHLY }
                 Spacer(Modifier.height(10.dp))
                 PlanCard("Lifetime", priceFor(Products.LIFETIME, "$99.99"), "once",
-                    "One payment, Pro forever on your Google account.") {
-                    actions.buy(Products.LIFETIME)
+                    "One payment. No renewal.",
+                    selected = selected == Products.LIFETIME) { selected = Products.LIFETIME }
+                Spacer(Modifier.height(14.dp))
+                if (selected == Products.ANNUAL) {
+                    // Trial timeline: plain terms before purchase.
+                    LedgerCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(
+                                "TODAY" to "7-day free trial starts. No charge.",
+                                "DAY 5" to "Google Play reminds you before it ends.",
+                                "DAY 7" to "Annual plan bills unless cancelled.",
+                            ).forEach { (when_, what) ->
+                                Row {
+                                    Text(when_, fontWeight = FontWeight.Black,
+                                        color = Hb.SafetyDeep, modifier = Modifier.width(64.dp))
+                                    Text(what, style = MaterialTheme.typography.bodyMedium)
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                }
+                HammerButton(onClick = { actions.buy(selected) },
+                    modifier = Modifier.fillMaxWidth(), height = 64.dp) {
+                    Text(when (selected) {
+                        Products.ANNUAL -> "START 7-DAY FREE TRIAL"
+                        Products.MONTHLY -> "CHOOSE MONTHLY"
+                        else -> "CHOOSE LIFETIME"
+                    }, fontWeight = FontWeight.Black)
                 }
                 Spacer(Modifier.height(10.dp))
                 Text("Prices from Google Play where available.",
@@ -507,13 +543,19 @@ fun PaywallScreen(state: AppState, actions: Actions, back: () -> Unit) {
 
 @Composable
 private fun PlanCard(title: String, price: String, period: String, note: String,
-                     highlighted: Boolean = false, onBuy: () -> Unit) {
-    LedgerCard(Modifier.fillMaxWidth(),
-        accent = if (highlighted) Hb.Safety else null,
+                     highlighted: Boolean = false, selected: Boolean = false,
+                     onBuy: () -> Unit) {
+    LedgerCard(Modifier.fillMaxWidth()
+            .androidx.compose.foundation.clickable { onBuy() }
+            .semantics { this.selected = selected },
+        accent = if (selected) Hb.Safety else null,
         contentPadding = PaddingValues(start = if (highlighted) 20.dp else 16.dp,
             end = 16.dp, top = 16.dp, bottom = 16.dp)) {
         Column {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (selected) "◉ " else "○ ", fontWeight = FontWeight.Black,
+                    color = if (selected) Hb.SafetyDeep
+                        else MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(title.uppercase(), style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.weight(1f))
                 if (highlighted) Box(Modifier.background(Hb.Safety,
@@ -534,37 +576,36 @@ private fun PlanCard(title: String, price: String, period: String, note: String,
             }
             Text(note, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(12.dp))
-            HammerButton(onClick = onBuy, modifier = Modifier.fillMaxWidth(), height = 60.dp,
-                containerColor = if (highlighted) Hb.Safety else Hb.Steel,
-                contentColor = if (highlighted) Hb.Steel else Hb.Paper) {
-                Text("CHOOSE ${title.uppercase()}", fontWeight = FontWeight.Black)
-            }
         }
     }
 }
 
 @Composable
-fun OnboardingScreen(state: AppState, actions: Actions, done: () -> Unit) {
-    var page by remember { mutableStateOf(0) }
+fun OnboardingScreen(state: AppState, actions: Actions, done: (Boolean) -> Unit) {
     var businessName by remember { mutableStateOf(state.profile.name) }
     var currency by remember { mutableStateOf(state.profile.currency) }
-    val pages = listOf(
-        "Bill from the job site" to
-            "Invoice in under a minute. Share the PDF your way.",
-        "Your data never leaves this phone" to
-            "No account or server. Export is always free.",
-        "Time becomes invoice lines" to
-            "Phone or watch. One tap to invoice.",
-    )
+    fun finish(firstInvoice: Boolean) {
+        actions.saveProfile(state.profile.copy(
+            name = businessName.trim(), currency = currency))
+        actions.saveSettings(state.settings.copy(onboarded = true))
+        done(firstInvoice)
+    }
     Column(Modifier.fillMaxSize()) {
         SteelPanel(Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
             Column {
                 Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 34.dp, bottom = 20.dp)) {
-                    Eyebrow("Jobsite ledger", color = Hb.Safety)
-                    Spacer(Modifier.height(8.dp))
-                    Text("HAMMERBILL", style = MaterialTheme.typography.displaySmall,
-                        color = Hb.Paper)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Eyebrow("Jobsite ledger", color = Hb.Safety)
+                            Spacer(Modifier.height(8.dp))
+                            Text("HAMMERBILL", style = MaterialTheme.typography.displaySmall,
+                                color = Hb.Paper)
+                        }
+                        TextButton(colors = ButtonDefaults.textButtonColors(
+                            contentColor = Hb.Safety), onClick = { finish(false) }) {
+                            Text("SKIP", fontWeight = FontWeight.Black)
+                        }
+                    }
                     Text("Invoices · Estimates · Job timer",
                         color = Hb.Paper.copy(alpha = 0.75f),
                         style = MaterialTheme.typography.bodyMedium)
@@ -573,56 +614,29 @@ fun OnboardingScreen(state: AppState, actions: Actions, done: () -> Unit) {
             }
         }
         Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 20.dp)) {
-            if (page < pages.size) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    pages.indices.forEach { i ->
-                        Box(Modifier.weight(1f).height(6.dp)
-                            .background(if (i <= page) Hb.Safety
-                            else MaterialTheme.colorScheme.outlineVariant))
-                    }
-                }
-                Spacer(Modifier.height(22.dp))
-                WorkOrderIllustration(Modifier.align(Alignment.CenterHorizontally))
-                Spacer(Modifier.height(20.dp))
-                Text(pages[page].first.uppercase(),
-                    style = MaterialTheme.typography.headlineMedium)
-                Spacer(Modifier.height(10.dp))
-                Text(pages[page].second, style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.weight(1f))
-                HammerButton(onClick = { page++ }, modifier = Modifier.fillMaxWidth(),
-                    height = 64.dp) {
-                    Text(if (page == pages.lastIndex) "SET UP MY BUSINESS" else "CONTINUE",
-                        fontWeight = FontWeight.Black)
-                }
-                TextButton(colors = ButtonDefaults.textButtonColors(contentColor = Hb.SafetyDeep), onClick = { page = pages.size }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Skip — set up now")
-                }
-            } else {
-                Eyebrow("One minute")
-                Spacer(Modifier.height(6.dp))
-                Text("SET UP YOUR BUSINESS", style = MaterialTheme.typography.headlineMedium)
-                Spacer(Modifier.height(18.dp))
-                LabeledField("Business name", businessName, { businessName = it })
-                Spacer(Modifier.height(12.dp))
-                PickerField("Currency", currency,
-                    listOf("USD", "GBP", "EUR", "CAD", "AUD", "NZD", "INR", "ZAR")) {
-                    currency = listOf("USD", "GBP", "EUR", "CAD", "AUD", "NZD", "INR", "ZAR")[it]
-                }
-                Spacer(Modifier.weight(1f))
-                HammerButton(onClick = {
-                    actions.saveProfile(state.profile.copy(
-                        name = businessName.trim(), currency = currency))
-                    actions.saveSettings(state.settings.copy(onboarded = true))
-                    done()
-                }, modifier = Modifier.fillMaxWidth(), height = 64.dp) {
-                    Text("START INVOICING", fontWeight = FontWeight.Black)
-                }
-                Text("Records only — no payment processing, no tax advice.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 12.dp))
+            Eyebrow("One minute")
+            Spacer(Modifier.height(6.dp))
+            Text("SET UP YOUR BUSINESS", style = MaterialTheme.typography.headlineMedium)
+            Spacer(Modifier.height(18.dp))
+            LabeledField("Business name", businessName, { businessName = it })
+            Spacer(Modifier.height(12.dp))
+            PickerField("Currency", currency,
+                listOf("USD", "GBP", "EUR", "CAD", "AUD", "NZD", "INR", "ZAR")) {
+                currency = listOf("USD", "GBP", "EUR", "CAD", "AUD", "NZD", "INR", "ZAR")[it]
             }
+            Spacer(Modifier.height(16.dp))
+            Text("No account. Nothing leaves this phone.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.weight(1f))
+            HammerButton(onClick = { finish(true) }, modifier = Modifier.fillMaxWidth(),
+                height = 64.dp) {
+                Text("CREATE FIRST INVOICE", fontWeight = FontWeight.Black)
+            }
+            Text("Records only — no payment processing, no tax advice.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 12.dp))
         }
     }
 }

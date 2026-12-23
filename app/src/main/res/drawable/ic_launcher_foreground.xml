@@ -1,18 +1,9 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <!-- Work-order sheet on steel, safety band, ruled lines, PAID stamp -->
-    <path android:fillColor="#FFFDF6"
-        android:pathData="M30,18 h48 v72 h-48 z"/>
-    <path android:fillColor="#FFC400"
-        android:pathData="M30,18 h48 v10 h-48 z"/>
-    <path android:fillColor="#171A1D"
-        android:pathData="M37,36 h26 v5 h-26 z M37,47 h34 v4 h-34 z M37,56 h28 v4 h-28 z"/>
-    <path android:fillColor="#171A1D"
-        android:pathData="M37,74 h34 v3 h-34 z"/>
-    <path android:strokeColor="#1E7A34" android:strokeWidth="3"
-        android:fillColor="#00000000"
-        android:pathData="M48,62 h26 v13 h-26 z"/>
-    <path android:fillColor="#1E7A34"
-        android:pathData="M53,71 l4,4 l9,-9 l3,3 l-12,12 l-7,-7 z"/>
+    <!-- Safety-yellow hammer head / stamp block, paper handle. No text. -->
+    <path android:fillColor="#FFF4F1E8"
+        android:pathData="M48,38 L63,35 L80,95 L65,98 Z"/>
+    <path android:fillColor="#FFFFC400"
+        android:pathData="M32,20 L84,20 L91,24 L91,37 L84,41 L32,41 L13,30.5 Z"/>
 </vector>

@@ -92,7 +92,12 @@ fun HammerBillRoot(activity: ComponentActivity?, vm: AppViewModel = viewModel())
         BackHandler(enabled = stack.size > 1) { back() }
 
         if (state.loaded && !state.settings.onboarded) {
-            OnboardingScreen(state, actions) { }
+            OnboardingScreen(state, actions) { firstInvoice ->
+                if (firstInvoice) {
+                    stack.clear()
+                    stack.add(Route.DocEdit(0, com.singhsec.forgebill.data.DocKind.INVOICE))
+                }
+            }
             return@HammerBillTheme
         }
 
