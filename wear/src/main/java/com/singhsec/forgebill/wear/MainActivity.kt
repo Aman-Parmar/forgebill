@@ -1,20 +1,192 @@
 package com.singhsec.forgebill.wear
 
 import android.os.Bundle
+import android.os.VibrationEffect
+import android.os.Vibrator
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.items
+import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.OutlinedButton
 import androidx.wear.compose.material3.Text
+import com.google.android.gms.wearable.PutDataMapRequest
+import com.google.android.gms.wearable.Wearable
+import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { WearHome() }
+        setContent { WearApp() }
     }
 }
 
+fun formatDuration(totalSeconds: Long): String {
+    val s = totalSeconds.coerceAtLeast(0)
+    val h = s / 3600; val m = (s % 3600) / 60; val sec = s % 60
+    return if (h > 0) "%d:%02d:%02d".format(h, m, sec) else "%02d:%02d".format(m, sec)
+}
+
 @Composable
-fun WearHome() {
-    MaterialTheme { Text("HammerBill") }
+fun WearApp(initial: WearState.Snapshot? = null) {
+    val context = LocalContext.current
+    var snapshot by remember { mutableStateOf(initial ?: WearState.load(context)) }
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var pickingClient by remember { mutableStateOf(false) }
+
+    LaunchedEffect(snapshot.timerRunning) {
+        while (snapshot.timerRunning) { delay(1000); now = System.currentTimeMillis() }
+    }
+    // Refresh cached state when the screen opens / every few seconds.
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(4000)
+            if (initial == null) snapshot = WearState.load(context)
+        }
+    }
+
+    val elapsed = snapshot.timerElapsedSec +
+        if (snapshot.timerRunning && snapshot.timerUpdatedMs > 0)
+            ((now - snapshot.timerUpdatedMs) / 1000).coerceAtLeast(0) else 0
+
+    fun send(command: String, clientId: Long = 0, clientName: String = "", job: String = "") {
+        try {
+            val request = PutDataMapRequest.create("/hammerbill/timer").apply {
+                dataMap.putString("command", command)
+                dataMap.putLong("clientId", clientId)
+                dataMap.putString("clientName", clientName)
+                dataMap.putString("job", job)
+                dataMap.putLong("sentMs", System.currentTimeMillis())
+            }.asPutDataRequest().setUrgent()
+            Wearable.getDataClient(context).putDataItem(request)
+        } catch (e: Exception) { }
+        try {
+            context.getSystemService(Vibrator::class.java)
+                ?.vibrate(VibrationEffect.createOneShot(60, VibrationEffect.DEFAULT_AMPLITUDE))
+        } catch (e: Exception) { }
+    }
+
+    MaterialTheme {
+        ScalingLazyColumn(
+            modifier = Modifier.fillMaxSize().background(Color.Black)
+                .padding(horizontal = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Spacer(Modifier.height(18.dp))
+                    Text("HammerBill", style = MaterialTheme.typography.titleMedium,
+                        color = Color(0xFFF59E0B), fontWeight = FontWeight.Bold)
+                    Text("Outstanding ${snapshot.outstandingText}",
+                        style = MaterialTheme.typography.bodySmall, color = Color.LightGray)
+                }
+            }
+            if (!snapshot.isPro && initial == null) {
+                item {
+                    Text("Watch timer is a Pro feature.
+Enable Pro in the phone app.",
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.bodySmall, color = Color.LightGray)
+                }
+            }
+            if (snapshot.timerLabel.isNotBlank() || snapshot.timerRunning ||
+                snapshot.timerElapsedSec > 0) {
+                item {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(snapshot.timerLabel.ifBlank { "Job timer" },
+                            style = MaterialTheme.typography.bodySmall, color = Color.LightGray)
+                        Text(formatDuration(elapsed),
+                            style = MaterialTheme.typography.displaySmall,
+                            fontWeight = FontWeight.Bold, color = Color.White)
+                    }
+                }
+                item {
+                    if (snapshot.timerRunning) {
+                        Button(onClick = {
+                            send("pause")
+                            WearState.saveLocalTimer(context, false, elapsed, snapshot.timerLabel)
+                            snapshot = WearState.load(context)
+                        }, modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFFB45309))) {
+                            Text("Pause")
+                        }
+                    } else {
+                        Button(onClick = {
+                            send("resume")
+                            WearState.saveLocalTimer(context, true, elapsed, snapshot.timerLabel)
+                            snapshot = WearState.load(context)
+                        }, modifier = Modifier.fillMaxWidth()) { Text("Resume") }
+                    }
+                }
+                item {
+                    OutlinedButton(onClick = {
+                        send("stop")
+                        WearState.saveLocalTimer(context, false, 0, "")
+                        snapshot = WearState.load(context)
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Stop & save") }
+                }
+            } else if (pickingClient) {
+                item { Text("Start timer for", style = MaterialTheme.typography.bodySmall,
+                    color = Color.LightGray) }
+                items(snapshot.clients.ifEmpty { listOf(0L to "General job") }) { (id, name) ->
+                    Button(onClick = {
+                        send("start", id, if (id == 0L) "" else name, "")
+                        WearState.saveLocalTimer(context, true, 0, name)
+                        snapshot = WearState.load(context)
+                        pickingClient = false
+                    }, modifier = Modifier.fillMaxWidth()) { Text(name) }
+                }
+                item {
+                    OutlinedButton(onClick = { pickingClient = false },
+                        modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
+                }
+            } else {
+                item {
+                    Button(onClick = { pickingClient = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color(0xFFB45309))) {
+                        Text("Start job timer")
+                    }
+                }
+            }
+            if (snapshot.todayJobs.isNotEmpty()) {
+                item {
+                    Text("Today", style = MaterialTheme.typography.titleSmall,
+                        color = Color(0xFFF59E0B))
+                }
+                items(snapshot.todayJobs) { job ->
+                    Text(job, style = MaterialTheme.typography.bodySmall,
+                        color = Color.LightGray, textAlign = TextAlign.Center)
+                }
+            }
+            item { Spacer(Modifier.height(20.dp)) }
+        }
+    }
 }

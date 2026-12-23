@@ -16,8 +16,28 @@ import org.robolectric.annotation.GraphicsMode
 class WearScreenshotTest {
     @get:Rule val composeRule = createComposeRule()
 
-    @Test fun home() {
-        composeRule.setContent { WearHome() }
+    @Test fun watch01TimerRunning() {
+        composeRule.setContent {
+            WearApp(initial = WearState.Snapshot(
+                outstandingText = "$2,431.08",
+                clients = listOf(1L to "Maple Street Bakery", 4L to "Café Lumen"),
+                todayJobs = listOf("INV-1042 · Maple Street Bakery"),
+                isPro = true, timerRunning = false, timerElapsedSec = 47 * 60 + 12,
+                timerLabel = "Maple Street Bakery · Panel upgrade",
+            ))
+        }
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    @Test fun watch02Start() {
+        composeRule.setContent {
+            WearApp(initial = WearState.Snapshot(
+                outstandingText = "$2,431.08",
+                clients = listOf(1L to "Maple Street Bakery"),
+                todayJobs = listOf("EST-0218 · Café Lumen"),
+                isPro = true,
+            ))
+        }
         composeRule.onRoot().captureRoboImage()
     }
 }

@@ -1,0 +1,277 @@
+package com.singhsec.forgebill.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.singhsec.forgebill.core.Entitlements
+import com.singhsec.forgebill.core.InvoiceMath
+import com.singhsec.forgebill.core.LineInput
+import com.singhsec.forgebill.core.Money
+import com.singhsec.forgebill.core.bpsText
+import com.singhsec.forgebill.core.parsePercentBps
+import com.singhsec.forgebill.core.parseQtyMilli
+import com.singhsec.forgebill.core.qtyText
+import com.singhsec.forgebill.core.todayEpochDay
+import com.singhsec.forgebill.data.DocKind
+import com.singhsec.forgebill.data.Document
+import com.singhsec.forgebill.data.LineItem
+
+private data class LineDraft(
+    var description: String = "",
+    var qty: String = "1",
+    var rateCents: Long = 0,
+    var discountPct: String = "",
+    var taxPct: String = "",
+    var taxInclusive: Boolean = false,
+)
+
+@Composable
+fun DocEditorScreen(state: AppState, actions: Actions, docId: Long, kind: String,
+                    nav: (Route) -> Unit, back: () -> Unit) {
+    val existing = state.documents.firstOrNull { it.id == docId }
+    val isEstimate = (existing?.kind ?: kind) == DocKind.ESTIMATE
+    val profile = state.profile
+
+    var clientId by remember(docId) { mutableStateOf(existing?.clientId ?: 0L) }
+    var clientName by remember(docId) { mutableStateOf(existing?.clientName ?: "") }
+    var jobLabel by remember(docId) { mutableStateOf(existing?.jobLabel ?: "") }
+    var issueDay by remember(docId) { mutableStateOf(existing?.issueEpochDay ?: todayEpochDay()) }
+    var dueDay by remember(docId) { mutableStateOf(existing?.dueEpochDay ?: (todayEpochDay() + 14)) }
+    var discountPct by remember(docId) {
+        mutableStateOf(existing?.let { if (it.discountBps > 0) bpsText(it.discountBps) else "" } ?: "") }
+    var depositPct by remember(docId) {
+        mutableStateOf(existing?.let { if (it.depositBps > 0) bpsText(it.depositBps) else "" } ?: "") }
+    var notes by remember(docId) { mutableStateOf(existing?.notes ?: profile.defaultNotes) }
+    var terms by remember(docId) { mutableStateOf(existing?.terms ?: profile.defaultTerms) }
+    var templateId by remember(docId) { mutableStateOf(existing?.templateId ?: profile.templateId) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    val lines = remember(docId) {
+        mutableStateListOf<LineDraft>().apply {
+            val existingLines = if (existing != null) state.linesFor(existing.id) else emptyList()
+            if (existingLines.isEmpty()) {
+                add(LineDraft(taxPct = if (profile.defaultTaxBps > 0) bpsText(profile.defaultTaxBps) else "",
+                    taxInclusive = profile.taxInclusive))
+            } else existingLines.forEach { l ->
+                add(LineDraft(l.description, qtyText(l.qtyMilli), l.rateCents,
+                    if (l.discountBps > 0) bpsText(l.discountBps) else "",
+                    if (l.taxBps > 0) bpsText(l.taxBps) else "", l.taxInclusive))
+            }
+        }
+    }
+
+    val totals = InvoiceMath.totals(lines.map {
+        LineInput(parseQtyMilli(it.qty) ?: 0, it.rateCents,
+            parsePercentBps(it.discountPct) ?: 0, parsePercentBps(it.taxPct) ?: 0,
+            it.taxInclusive)
+    }, parsePercentBps(discountPct) ?: 0)
+
+    fun save() {
+        if (clientName.isBlank()) { error = "Add a client name first."; return }
+        val validLines = lines.filter { it.description.isNotBlank() }
+        if (validLines.isEmpty()) { error = "Add at least one line item."; return }
+        if (existing == null && !isEstimate &&
+            !Entitlements.canCreateInvoice(state.isPro, state.invoicesThisMonth(todayEpochDay()))) {
+            nav(Route.Paywall); return
+        }
+        val doc = (existing ?: Document(kind = kind)).copy(
+            clientId = clientId, clientName = clientName.trim(), jobLabel = jobLabel.trim(),
+            issueEpochDay = issueDay, dueEpochDay = dueDay,
+            currency = existing?.currency ?: profile.currency,
+            discountBps = parsePercentBps(discountPct) ?: 0,
+            depositBps = parsePercentBps(depositPct) ?: 0,
+            notes = notes, terms = terms, templateId = templateId,
+        )
+        val lineItems = validLines.mapIndexed { i, l ->
+            LineItem(docId = doc.id, description = l.description.trim(),
+                qtyMilli = parseQtyMilli(l.qty) ?: 1000, rateCents = l.rateCents,
+                discountBps = parsePercentBps(l.discountPct) ?: 0,
+                taxBps = parsePercentBps(l.taxPct) ?: 0,
+                taxName = profile.defaultTaxName, taxInclusive = l.taxInclusive,
+                sortOrder = i)
+        }
+        actions.saveDocument(doc, lineItems) { id -> nav(Route.DocDetail(id)) }
+    }
+
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = back) { Icon(Icons.Filled.ArrowBack, contentDescription = "Back") }
+                Text("${if (existing == null) "New" else "Edit"} ${if (isEstimate) "estimate" else "invoice"}",
+                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            }
+            if (existing == null && !isEstimate && !state.isPro) {
+                Text("Free plan: ${state.invoicesThisMonth(todayEpochDay())} of " +
+                    "${Entitlements.FREE_INVOICES_PER_MONTH} invoices used this month.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (state.clients.isNotEmpty()) {
+                PickerField("Client", clientName, state.clients.map { it.name }) { i ->
+                    clientId = state.clients[i].id; clientName = state.clients[i].name
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+            LabeledField("Client name", clientName, { clientName = it; clientId = 0 })
+            Spacer(Modifier.height(8.dp))
+            LabeledField("Job label (optional)", jobLabel, { jobLabel = it })
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                DateField("Issued", issueDay, { issueDay = it }, Modifier.weight(1f))
+                DateField(if (isEstimate) "Valid until" else "Due", dueDay,
+                    { dueDay = it }, Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(7, 14, 30).forEach { days ->
+                    FilterChip(selected = dueDay == issueDay + days,
+                        onClick = { dueDay = issueDay + days },
+                        label = { Text("Net $days") })
+                }
+                FilterChip(selected = dueDay == issueDay,
+                    onClick = { dueDay = issueDay }, label = { Text("Due on receipt") })
+            }
+            SectionTitle("Line items")
+            if (state.catalog.isNotEmpty()) {
+                PickerField("Add from price list", "", state.catalog.map {
+                    "${it.name} — ${Money.format(it.rateCents, profile.currency)}/${it.unit}"
+                }) { i ->
+                    val item = state.catalog[i]
+                    lines.add(LineDraft(item.name, "1", item.rateCents, "",
+                        if (item.taxBps > 0) bpsText(item.taxBps) else "",
+                        profile.taxInclusive))
+                }
+            }
+        }
+        itemsIndexed(lines) { index, line ->
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        LabeledField("Description", line.description,
+                            { lines[index] = line.copy(description = it) },
+                            Modifier.weight(1f))
+                        IconButton(onClick = { if (lines.size > 1) lines.removeAt(index) }) {
+                            Icon(Icons.Filled.Delete, contentDescription = "Remove line")
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        LabeledField("Qty", line.qty, { lines[index] = line.copy(qty = it) },
+                            Modifier.weight(1f), KeyboardType.Decimal)
+                        MoneyField("Rate", line.rateCents,
+                            { lines[index] = line.copy(rateCents = it) }, Modifier.weight(1.4f))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        LabeledField("Discount %", line.discountPct,
+                            { lines[index] = line.copy(discountPct = it) },
+                            Modifier.weight(1f), KeyboardType.Decimal)
+                        LabeledField("${profile.defaultTaxName} %", line.taxPct,
+                            { lines[index] = line.copy(taxPct = it) },
+                            Modifier.weight(1f), KeyboardType.Decimal)
+                        FilterChip(selected = line.taxInclusive,
+                            onClick = { lines[index] = line.copy(taxInclusive = !line.taxInclusive) },
+                            label = { Text("Tax incl.") })
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        MoneyText(Money.lineTotalCents(parseQtyMilli(line.qty) ?: 0,
+                            line.rateCents, parsePercentBps(line.discountPct) ?: 0),
+                            profile.currency, bold = true)
+                    }
+                }
+            }
+        }
+        item {
+            OutlinedButton(onClick = {
+                lines.add(LineDraft(taxPct = if (profile.defaultTaxBps > 0)
+                    bpsText(profile.defaultTaxBps) else "", taxInclusive = profile.taxInclusive))
+            }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Filled.Add, contentDescription = null); Text(" Add line")
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LabeledField("Invoice discount %", discountPct, { discountPct = it },
+                    Modifier.weight(1f), KeyboardType.Decimal)
+                LabeledField("Deposit %", depositPct, { depositPct = it },
+                    Modifier.weight(1f), KeyboardType.Decimal)
+            }
+            Spacer(Modifier.height(10.dp))
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Subtotal"); MoneyText(totals.subtotalCents, profile.currency)
+                    }
+                    if (totals.discountCents > 0) Row(Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Discount"); MoneyText(-totals.discountCents, profile.currency)
+                    }
+                    if (totals.taxCents > 0) Row(Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(profile.defaultTaxName); MoneyText(totals.taxCents, profile.currency)
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Total", fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleMedium)
+                        MoneyText(totals.totalCents, profile.currency, bold = true,
+                            style = MaterialTheme.typography.titleMedium)
+                    }
+                }
+            }
+            SectionTitle("PDF template")
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("Classic", "Modern", "Minimal").forEachIndexed { i, name ->
+                    FilterChip(selected = templateId == i,
+                        onClick = {
+                            if (Entitlements.canUseTemplate(state.isPro, i)) templateId = i
+                            else nav(Route.Paywall)
+                        },
+                        label = { Text(if (i > 0 && !state.isPro) "$name · Pro" else name) })
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            LabeledField("Notes", notes, { notes = it }, singleLine = false, minLines = 2)
+            Spacer(Modifier.height(8.dp))
+            LabeledField("Terms", terms, { terms = it }, singleLine = false, minLines = 2)
+            error?.let {
+                Spacer(Modifier.height(8.dp))
+                Text(it, color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(14.dp))
+            Button(onClick = { save() }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (existing == null) "Save ${if (isEstimate) "estimate" else "invoice"}"
+                    else "Save changes")
+            }
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}

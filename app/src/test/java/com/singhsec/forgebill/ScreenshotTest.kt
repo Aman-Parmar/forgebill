@@ -1,8 +1,25 @@
 package com.singhsec.forgebill
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.singhsec.forgebill.data.DocKind
+import com.singhsec.forgebill.ui.Actions
+import com.singhsec.forgebill.ui.ClientsScreen
+import com.singhsec.forgebill.ui.DocDetailScreen
+import com.singhsec.forgebill.ui.DocEditorScreen
+import com.singhsec.forgebill.ui.DocumentsScreen
+import com.singhsec.forgebill.ui.ExpensesScreen
+import com.singhsec.forgebill.ui.HomeScreen
+import com.singhsec.forgebill.ui.PaywallScreen
+import com.singhsec.forgebill.ui.ReportsScreen
+import com.singhsec.forgebill.ui.TimerScreen
 import com.singhsec.forgebill.ui.theme.HammerBillTheme
 import org.junit.Rule
 import org.junit.Test
@@ -16,9 +33,43 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [35], qualifiers = "w360dp-h800dp-xxhdpi")
 class ScreenshotTest {
     @get:Rule val composeRule = createComposeRule()
+    private val state = sampleState()
+    private val actions = Actions()
 
-    @Test fun home() {
-        composeRule.setContent { HammerBillTheme { HomePlaceholder() } }
+    private fun shot(content: @Composable () -> Unit) {
+        composeRule.setContent {
+            HammerBillTheme(dark = false) {
+                Scaffold(Modifier.fillMaxSize()) { padding ->
+                    Box(Modifier.padding(padding)) { content() }
+                }
+            }
+        }
+        composeRule.onRoot().captureRoboImage()
+    }
+
+    @Test fun phone01Home() = shot { HomeScreen(state) {} }
+    @Test fun phone02Documents() = shot { DocumentsScreen(state) {} }
+    @Test fun phone03InvoiceDetail() = shot {
+        DocDetailScreen(state, actions, 1, {}, {})
+    }
+    @Test fun phone04InvoiceEditor() = shot {
+        DocEditorScreen(state, actions, 1, DocKind.INVOICE, {}, {})
+    }
+    @Test fun phone05Timer() = shot { TimerScreen(state, actions) {} }
+    @Test fun phone06Clients() = shot { ClientsScreen(state, actions) {} }
+    @Test fun phone07Reports() = shot { ReportsScreen(state, {}, {}) }
+    @Test fun phone08Expenses() = shot { ExpensesScreen(state, actions, {}, {}) }
+    @Test fun phone09Paywall() = shot {
+        PaywallScreen(state.copy(isPro = false), actions) {}
+    }
+    @Test fun phone10HomeDark() {
+        composeRule.setContent {
+            HammerBillTheme(dark = true) {
+                Scaffold(Modifier.fillMaxSize()) { padding ->
+                    Box(Modifier.padding(padding)) { HomeScreen(state) {} }
+                }
+            }
+        }
         composeRule.onRoot().captureRoboImage()
     }
 }
