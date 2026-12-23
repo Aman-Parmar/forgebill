@@ -149,7 +149,7 @@ fun HomeScreen(state: AppState, nav: (Route) -> Unit) {
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 HammerButton(onClick = { nav(Route.DocEdit(0, DocKind.INVOICE)) },
-                    modifier = Modifier.weight(1.25f), height = 64.dp) {
+                    modifier = Modifier.weight(1f), height = 64.dp) {
                     Icon(Icons.Filled.Add, contentDescription = null)
                     Text(" INVOICE", fontWeight = FontWeight.Black, maxLines = 1)
                 }

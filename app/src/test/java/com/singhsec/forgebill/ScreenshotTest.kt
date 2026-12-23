@@ -79,8 +79,18 @@ class ScreenshotTest {
     @Test fun phone03InvoiceDetail() = shot {
         DocDetailScreen(state, actions, 1, {}, {})
     }
-    @Test fun phone04InvoiceEditor() = shot {
-        DocEditorScreen(state, actions, 1, DocKind.INVOICE, {}, {})
+    @Test fun phone04InvoiceEditor() {
+        composeRule.setContent {
+            HammerBillTheme(dark = false) {
+                Scaffold(Modifier.fillMaxSize()) { padding ->
+                    Box(Modifier.padding(padding)) {
+                        DocEditorScreen(state, actions, 1, DocKind.INVOICE, {}, {})
+                    }
+                }
+            }
+        }
+        repeat(3) { composeRule.onRoot().performTouchInput { swipeUp() } }
+        composeRule.onRoot().captureRoboImage()
     }
     @Test fun phone05Timer() = shot { TimerScreen(state, actions) {} }
     @Test fun phone06Clients() = shot { ClientsScreen(state, actions) {} }

@@ -233,11 +233,11 @@ fun DocDetailScreen(state: AppState, actions: Actions, docId: Long,
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     HammerOutlineButton(onClick = { actions.setDocStatus(doc, DocStatus.SENT) },
-                        modifier = Modifier.weight(1f)) { Text("MARK SENT", fontWeight = FontWeight.Bold) }
+                        modifier = Modifier.weight(1f)) { Text("MARK SENT", fontWeight = FontWeight.Bold, maxLines = 1) }
                     HammerOutlineButton(onClick = { actions.setDocStatus(doc, DocStatus.ACCEPTED) },
-                        modifier = Modifier.weight(1f)) { Text("ACCEPTED", fontWeight = FontWeight.Bold) }
+                        modifier = Modifier.weight(1f)) { Text("ACCEPTED", fontWeight = FontWeight.Bold, maxLines = 1) }
                     HammerOutlineButton(onClick = { actions.setDocStatus(doc, DocStatus.DECLINED) },
-                        modifier = Modifier.weight(1f)) { Text("DECLINED", fontWeight = FontWeight.Bold) }
+                        modifier = Modifier.weight(1f)) { Text("DECLINED", fontWeight = FontWeight.Bold, maxLines = 1) }
                 }
             } else {
                 if (balance > 0 && status != DocStatus.VOID) {
@@ -249,7 +249,7 @@ fun DocDetailScreen(state: AppState, actions: Actions, docId: Long,
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (doc.status == DocStatus.DRAFT)
                         HammerOutlineButton(onClick = { actions.setDocStatus(doc, DocStatus.SENT) },
-                            modifier = Modifier.weight(1f)) { Text("MARK SENT", fontWeight = FontWeight.Bold) }
+                            modifier = Modifier.weight(1f)) { Text("MARK SENT", fontWeight = FontWeight.Bold, maxLines = 1) }
                     if (status != DocStatus.PAID && status != DocStatus.VOID)
                         HammerOutlineButton(onClick = {
                             actions.recordPayment(Payment(docId = doc.id,
