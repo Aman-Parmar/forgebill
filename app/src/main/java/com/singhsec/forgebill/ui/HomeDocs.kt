@@ -151,13 +151,13 @@ fun HomeScreen(state: AppState, nav: (Route) -> Unit) {
                 HammerButton(onClick = { nav(Route.DocEdit(0, DocKind.INVOICE)) },
                     modifier = Modifier.weight(1f), height = 64.dp) {
                     Icon(Icons.Filled.Add, contentDescription = null)
-                    Text(" INVOICE", fontWeight = FontWeight.Black, maxLines = 1)
+                    Text(" INVOICE", fontWeight = FontWeight.Black, maxLines = 1, fontSize = 15.sp)
                 }
                 HammerButton(onClick = { nav(Route.DocEdit(0, DocKind.ESTIMATE)) },
                     modifier = Modifier.weight(1f), height = 64.dp,
                     containerColor = Hb.Steel, contentColor = Hb.Paper) {
                     Icon(Icons.Filled.Add, contentDescription = null)
-                    Text(" ESTIMATE", fontWeight = FontWeight.Black, maxLines = 1)
+                    Text(" ESTIMATE", fontWeight = FontWeight.Black, maxLines = 1, fontSize = 15.sp)
                 }
             }
             Spacer(Modifier.height(10.dp))

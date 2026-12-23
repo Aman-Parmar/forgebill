@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.singhsec.forgebill.core.Entitlements
 import com.singhsec.forgebill.core.Money
@@ -233,11 +234,11 @@ fun DocDetailScreen(state: AppState, actions: Actions, docId: Long,
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     HammerOutlineButton(onClick = { actions.setDocStatus(doc, DocStatus.SENT) },
-                        modifier = Modifier.weight(1f)) { Text("MARK SENT", fontWeight = FontWeight.Bold, maxLines = 1) }
+                        modifier = Modifier.weight(1f)) { Text("MARK SENT", fontWeight = FontWeight.Bold, maxLines = 1, fontSize = 13.sp) }
                     HammerOutlineButton(onClick = { actions.setDocStatus(doc, DocStatus.ACCEPTED) },
-                        modifier = Modifier.weight(1f)) { Text("ACCEPTED", fontWeight = FontWeight.Bold, maxLines = 1) }
+                        modifier = Modifier.weight(1f)) { Text("ACCEPTED", fontWeight = FontWeight.Bold, maxLines = 1, fontSize = 13.sp) }
                     HammerOutlineButton(onClick = { actions.setDocStatus(doc, DocStatus.DECLINED) },
-                        modifier = Modifier.weight(1f)) { Text("DECLINED", fontWeight = FontWeight.Bold, maxLines = 1) }
+                        modifier = Modifier.weight(1f)) { Text("DECLINED", fontWeight = FontWeight.Bold, maxLines = 1, fontSize = 13.sp) }
                 }
             } else {
                 if (balance > 0 && status != DocStatus.VOID) {
@@ -249,7 +250,7 @@ fun DocDetailScreen(state: AppState, actions: Actions, docId: Long,
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (doc.status == DocStatus.DRAFT)
                         HammerOutlineButton(onClick = { actions.setDocStatus(doc, DocStatus.SENT) },
-                            modifier = Modifier.weight(1f)) { Text("MARK SENT", fontWeight = FontWeight.Bold, maxLines = 1) }
+                            modifier = Modifier.weight(1f)) { Text("MARK SENT", fontWeight = FontWeight.Bold, maxLines = 1, fontSize = 13.sp) }
                     if (status != DocStatus.PAID && status != DocStatus.VOID)
                         HammerOutlineButton(onClick = {
                             actions.recordPayment(Payment(docId = doc.id,
