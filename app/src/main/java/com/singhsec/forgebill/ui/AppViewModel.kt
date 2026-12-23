@@ -5,6 +5,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.singhsec.forgebill.billing.BillingManager
+import com.singhsec.forgebill.core.Money
 import com.singhsec.forgebill.core.Numbering
 import com.singhsec.forgebill.core.TimerMath
 import com.singhsec.forgebill.core.todayEpochDay
@@ -100,12 +101,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         saveDocument = { doc, lines, onSaved -> viewModelScope.launch {
             val id = saveDocumentInternal(doc, lines); onSaved(id) } },
         deleteDocument = { d -> viewModelScope.launch {
-            dao.deleteLines(d.id); dao.deletePayments(d.id); dao.deleteDocument(d) } },
+            dao.deleteLines(d.id); dao.deletePayments(d.id)
+            // Time/mileage become unbilled again; recurring loses its template.
+            dao.clearBilledTime(d.id); dao.clearBilledMileage(d.id)
+            dao.clearRecurringTemplate(d.id); dao.deleteDocument(d) } },
         setDocStatus = { d, status -> viewModelScope.launch {
             dao.updateDocument(d.copy(status = status, updatedMs = System.currentTimeMillis())) } },
         duplicateDocument = { d, onDone -> viewModelScope.launch {
             val lines = dao.linesFor(d.id)
-            val copy = d.copy(id = 0, number = "", status = DocStatus.DRAFT,
+            val copy = d.copy(id = 0, number = "", status = DocStatus.DRAFT, recurringId = 0,
                 issueEpochDay = todayEpochDay(),
                 dueEpochDay = todayEpochDay() + (d.dueEpochDay - d.issueEpochDay).coerceAtLeast(0),
                 createdMs = System.currentTimeMillis())
@@ -113,7 +117,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             onDone(id) } },
         convertEstimate = { d, onDone -> viewModelScope.launch {
             val lines = dao.linesFor(d.id)
-            val invoice = d.copy(id = 0, kind = DocKind.INVOICE, number = "",
+            val invoice = d.copy(id = 0, kind = DocKind.INVOICE, number = "", recurringId = 0,
                 status = DocStatus.DRAFT, issueEpochDay = todayEpochDay(),
                 dueEpochDay = todayEpochDay() + 14, createdMs = System.currentTimeMillis())
             val id = saveDocumentInternal(invoice, lines.map { it.copy(id = 0, docId = 0) })
@@ -122,21 +126,26 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         recordPayment = { p -> viewModelScope.launch { dao.insertPayment(p) } },
         deletePayment = { p -> viewModelScope.launch { dao.deletePayment(p) } },
         startTimer = { clientId, clientName, job -> viewModelScope.launch {
-            if (_state.value.timeEntries.any { it.isOpen }) return@launch
+            if (dao.openTimeEntry() != null) return@launch
             val now = System.currentTimeMillis()
             dao.insertTime(TimeEntry(clientId = clientId, clientName = clientName,
                 jobLabel = job, startMs = now, runningSinceMs = now,
                 rateCents = _state.value.settings.hourlyRateCents)) } },
         pauseTimer = { t -> viewModelScope.launch {
-            dao.updateTime(t.copy(
-                accumulatedSeconds = t.elapsedSeconds(System.currentTimeMillis()),
+            val fresh = dao.openTimeEntry()?.takeIf { it.id == t.id } ?: return@launch
+            if (!fresh.isRunning) return@launch
+            dao.updateTime(fresh.copy(
+                accumulatedSeconds = fresh.elapsedSeconds(System.currentTimeMillis()),
                 runningSinceMs = 0)) } },
         resumeTimer = { t -> viewModelScope.launch {
-            dao.updateTime(t.copy(runningSinceMs = System.currentTimeMillis())) } },
+            val fresh = dao.openTimeEntry()?.takeIf { it.id == t.id } ?: return@launch
+            if (fresh.isRunning) return@launch // never reset a running segment
+            dao.updateTime(fresh.copy(runningSinceMs = System.currentTimeMillis())) } },
         stopTimer = { t -> viewModelScope.launch {
+            val fresh = dao.openTimeEntry()?.takeIf { it.id == t.id } ?: return@launch
             val now = System.currentTimeMillis()
-            dao.updateTime(t.copy(endMs = now,
-                accumulatedSeconds = t.elapsedSeconds(now), runningSinceMs = 0)) } },
+            dao.updateTime(fresh.copy(endMs = now,
+                accumulatedSeconds = fresh.elapsedSeconds(now), runningSinceMs = 0)) } },
         saveTimeEntry = { t -> viewModelScope.launch {
             if (t.id == 0L) dao.insertTime(t) else dao.updateTime(t) } },
         deleteTimeEntry = { t -> viewModelScope.launch { dao.deleteTime(t) } },
@@ -146,10 +155,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val lines = entries.mapIndexed { i, e ->
                 val billable = TimerMath.billableMinutes(
                     e.elapsedSeconds(System.currentTimeMillis()), s.settings.timerIncrementMinutes)
+                // Qty 1 x exact amount: milli-hours would truncate (10 min =
+                // 0.166h) and underbill vs the timer's own amount.
                 LineItem(docId = 0,
-                    description = listOf(e.jobLabel.ifBlank { "Labor" },
-                        "(${billable / 60.0} hrs)").joinToString(" "),
-                    qtyMilli = billable * 1000 / 60, rateCents = e.rateCents,
+                    description = "${e.jobLabel.ifBlank { "Labor" }} " +
+                        "(${TimerMath.durationText(billable)} @ " +
+                        "${Money.format(e.rateCents, s.profile.currency)}/hr)",
+                    qtyMilli = 1000,
+                    rateCents = TimerMath.amountCents(billable, e.rateCents),
                     taxBps = s.profile.defaultTaxBps, taxName = s.profile.defaultTaxName,
                     taxInclusive = s.profile.taxInclusive, sortOrder = i)
             }
@@ -195,16 +208,39 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         importBackup = { json, onResult -> viewModelScope.launch {
             try {
                 val data = Import.parse(json)
-                data.profile?.let { dao.saveProfile(it) }
+                data.settings?.let { settingsStore.update(it) }
+                data.profile?.let { imported ->
+                    val current = dao.profileOnce()
+                    dao.saveProfile(imported.copy(
+                        logoPath = current?.logoPath ?: "",
+                        nextInvoiceNumber = maxOf(imported.nextInvoiceNumber,
+                            current?.nextInvoiceNumber ?: 1),
+                        nextEstimateNumber = maxOf(imported.nextEstimateNumber,
+                            current?.nextEstimateNumber ?: 1)))
+                }
                 // Remap ids so imports never clobber existing records.
                 val clientIds = mutableMapOf<Long, Long>()
                 for (c in data.clients) clientIds[c.id] = dao.insertClient(c.copy(id = 0))
                 for (i in data.catalog) dao.insertCatalog(i.copy(id = 0))
+                // Recurring first (template filled in after docs exist) so
+                // documents can remap their recurringId too.
+                val recurringIds = mutableMapOf<Long, Long>()
+                for (r in data.recurring) {
+                    recurringIds[r.id] = dao.insertRecurring(r.copy(id = 0,
+                        clientId = clientIds[r.clientId] ?: 0, templateDocId = 0))
+                }
                 val docIds = mutableMapOf<Long, Long>()
                 for (d in data.docs) {
                     val newId = dao.insertDocument(d.copy(id = 0,
-                        clientId = clientIds[d.clientId] ?: 0))
+                        clientId = clientIds[d.clientId] ?: 0,
+                        recurringId = recurringIds[d.recurringId] ?: 0))
                     docIds[d.id] = newId
+                }
+                for (r in data.recurring) {
+                    val newRecId = recurringIds[r.id] ?: continue
+                    dao.updateRecurring(r.copy(id = newRecId,
+                        clientId = clientIds[r.clientId] ?: 0,
+                        templateDocId = docIds[r.templateDocId] ?: 0))
                 }
                 for (l in data.lines) docIds[l.docId]?.let {
                     dao.insertLine(l.copy(id = 0, docId = it)) }
@@ -219,9 +255,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 for (m in data.mileage) dao.insertMileage(m.copy(id = 0,
                     clientId = clientIds[m.clientId] ?: 0,
                     billedDocId = docIds[m.billedDocId] ?: 0))
-                for (r in data.recurring) dao.insertRecurring(r.copy(id = 0,
-                    clientId = clientIds[r.clientId] ?: 0,
-                    templateDocId = docIds[r.templateDocId] ?: 0))
                 onResult("Backup imported: ${data.docs.size} documents, ${data.clients.size} clients.")
             } catch (e: Exception) {
                 onResult("Import failed: ${e.message ?: "invalid file"}")
@@ -243,7 +276,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Assigns a number on first save; advances the profile counter. */
     private suspend fun saveDocumentInternal(doc: Document, lines: List<LineItem>): Long {
         val profile = dao.profileOnce() ?: BusinessProfile()
-        var toSave = doc.copy(updatedMs = System.currentTimeMillis())
+        var toSave = doc.copy(updatedMs = System.currentTimeMillis(),
+            templateId = if (_state.value.isPro) doc.templateId else 0)
         if (toSave.number.isBlank()) {
             val year = LocalDate.ofEpochDay(
                 if (toSave.issueEpochDay > 0) toSave.issueEpochDay else todayEpochDay()).year

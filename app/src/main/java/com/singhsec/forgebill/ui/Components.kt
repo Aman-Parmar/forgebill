@@ -41,6 +41,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.singhsec.forgebill.core.Money
 import com.singhsec.forgebill.core.formatDay
+import com.singhsec.forgebill.core.todayEpochDay
 import com.singhsec.forgebill.data.DocStatus
 import java.time.Instant
 import java.time.ZoneOffset
@@ -101,7 +102,9 @@ fun LabeledField(label: String, value: String, onChange: (String) -> Unit,
 }
 
 @Composable
-fun MoneyField(label: String, cents: Long, onChange: (Long) -> Unit, modifier: Modifier = Modifier) {
+fun MoneyField(label: String, cents: Long, onChange: (Long) -> Unit, modifier: Modifier = Modifier,
+               currency: String = "USD") {
+    val symbol = try { java.util.Currency.getInstance(currency).symbol } catch (e: Exception) { "$" }
     var text by remember { mutableStateOf(if (cents == 0L) "" else Money.formatPlain(cents)) }
     var lastEmitted by remember { mutableStateOf(cents) }
     if (cents != lastEmitted) {
@@ -111,10 +114,10 @@ fun MoneyField(label: String, cents: Long, onChange: (Long) -> Unit, modifier: M
     }
     OutlinedTextField(value = text,
         onValueChange = { text = it
-            val parsed = Money.parseToCents(it)
+            val parsed = Money.parseToCents(it)?.coerceAtLeast(0)
             if (parsed != null) { lastEmitted = parsed; onChange(parsed) }
             else if (it.isBlank()) { lastEmitted = 0; onChange(0) } },
-        label = { Text(label) }, prefix = { Text("$") },
+        label = { Text(label) }, prefix = { Text(symbol) },
         modifier = modifier.fillMaxWidth(), singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
 }
@@ -157,7 +160,8 @@ fun DateField(label: String, epochDay: Long, onPick: (Long) -> Unit, modifier: M
     }
     if (show) {
         val state = rememberDatePickerState(
-            initialSelectedDateMillis = epochDay * 86_400_000L)
+            initialSelectedDateMillis =
+                (if (epochDay > 0) epochDay else todayEpochDay()) * 86_400_000L)
         DatePickerDialog(onDismissRequest = { show = false },
             confirmButton = {
                 TextButton(onClick = {

@@ -260,7 +260,7 @@ fun SettingsScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back
         ActivityResultContracts.CreateDocument("application/json")) { uri ->
         writeTo(uri, Export.backupJson(state.profile, state.clients, state.catalog,
             state.documents, state.lines, state.payments, state.timeEntries,
-            state.expenses, state.mileage, state.recurring)) }
+            state.expenses, state.mileage, state.recurring, state.settings)) }
     val importPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -314,6 +314,10 @@ fun SettingsScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back
                 })
             }
             SectionTitle("Export & backup — always free")
+            Text("JSON backup covers records and settings. Logo and receipt " +
+                "photos are files on this phone and are not included.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
             OutlinedButton(onClick = { csvInvoices.launch("hammerbill-invoices.csv") },
                 modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Filled.Download, contentDescription = null)
@@ -333,14 +337,14 @@ fun SettingsScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back
             OutlinedButton(onClick = { jsonBackup.launch("hammerbill-backup.json") },
                 modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Filled.Download, contentDescription = null)
-                Text(" Full backup (JSON)")
+                Text(" Backup (JSON) — records & settings")
             }
             Spacer(Modifier.height(6.dp))
             OutlinedButton(onClick = {
                 importPicker.launch(arrayOf("application/json", "text/plain"))
             }, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Filled.Upload, contentDescription = null)
-                Text(" Import backup (adds records, never overwrites)")
+                Text(" Import backup (adds records, replaces profile)")
             }
             SectionTitle("About")
             Card(Modifier.fillMaxWidth()) {

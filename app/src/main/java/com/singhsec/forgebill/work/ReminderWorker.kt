@@ -47,7 +47,8 @@ class ReminderWorker(context: Context, params: WorkerParameters) :
 
         val overdue = docs.filter { it.effectiveStatus(lines, payments, today) == DocStatus.OVERDUE }
         if (overdue.isNotEmpty()) {
-            val total = overdue.sumOf { it.balanceCents(lines, payments).coerceAtLeast(0) }
+            val total = overdue.filter { it.currency == currency }
+                .sumOf { it.balanceCents(lines, payments).coerceAtLeast(0) }
             notify(
                 1001, "Invoices overdue",
                 "${overdue.size} invoice(s) overdue · ${Money.format(total, currency)} outstanding. " +
@@ -56,7 +57,9 @@ class ReminderWorker(context: Context, params: WorkerParameters) :
         }
         val dueSoon = docs.filter {
             it.dueEpochDay in today..(today + settings.reminderDaysBeforeDue) &&
-                it.effectiveStatus(lines, payments, today) != DocStatus.OVERDUE
+                it.effectiveStatus(lines, payments, today) in
+                    setOf(DocStatus.SENT, DocStatus.PARTIAL) &&
+                it.balanceCents(lines, payments) > 0
         }
         if (dueSoon.isNotEmpty()) {
             notify(1002, "Invoices due soon",

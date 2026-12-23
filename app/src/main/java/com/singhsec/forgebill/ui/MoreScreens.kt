@@ -166,7 +166,15 @@ private fun ExpenseForm(state: AppState, actions: Actions, existing: Expense?,
                 }
                 if (receipt.isNotBlank()) {
                     val bmp = remember(receipt) {
-                        android.graphics.BitmapFactory.decodeFile(receipt)
+                        val bounds = android.graphics.BitmapFactory.Options()
+                            .apply { inJustDecodeBounds = true }
+                        android.graphics.BitmapFactory.decodeFile(receipt, bounds)
+                        var sample = 1
+                        while (bounds.outWidth / (sample * 2) >= 600 ||
+                            bounds.outHeight / (sample * 2) >= 600) sample *= 2
+                        android.graphics.BitmapFactory.decodeFile(receipt,
+                            android.graphics.BitmapFactory.Options()
+                                .apply { inSampleSize = sample })
                     }
                     bmp?.let {
                         Image(it.asImageBitmap(), contentDescription = "Receipt photo",
@@ -211,7 +219,11 @@ fun MileageScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back:
             if (chosen.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
                 Button(onClick = {
-                    actions.addMileageToInvoice(chosen) {
+                    if (!com.singhsec.forgebill.core.Entitlements.canCreateInvoice(
+                            state.isPro, state.invoicesThisMonth(
+                                com.singhsec.forgebill.core.todayEpochDay()))) {
+                        nav(Route.Paywall)
+                    } else actions.addMileageToInvoice(chosen) {
                         selected = emptySet(); nav(Route.DocDetail(it))
                     }
                 }, modifier = Modifier.fillMaxWidth()) {
@@ -367,7 +379,7 @@ fun CatalogScreen(state: AppState, actions: Actions, back: () -> Unit) {
                     if (name.isNotBlank()) actions.saveCatalog(
                         (editing ?: CatalogItem(name = name)).copy(name = name.trim(),
                             description = desc, rateCents = rate, unit = unit,
-                            taxBps = parsePercentBps(taxPct) ?: 0))
+                            taxBps = (parsePercentBps(taxPct) ?: 0).coerceIn(0, 10000)))
                     showForm = false
                 }) { Text("Save") }
             },
@@ -405,7 +417,8 @@ fun RecurringScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, bac
                         Column(Modifier.weight(1f)) {
                             Text(rec.label, fontWeight = FontWeight.Bold)
                             Text("Every ${rec.frequencyDays} days · next ${formatDay(rec.nextEpochDay)}" +
-                                (template?.let { " · from ${it.number}" } ?: ""),
+                                (template?.let { " · from ${it.number}" }
+                                    ?: " · template invoice was deleted"),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -414,8 +427,14 @@ fun RecurringScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, bac
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = {
-                            actions.issueRecurring(rec) { nav(Route.DocDetail(it)) }
-                        }, modifier = Modifier.weight(1f)) {
+                            if (template == null) return@Button
+                            if (!com.singhsec.forgebill.core.Entitlements.canCreateInvoice(
+                                    state.isPro, state.invoicesThisMonth(
+                                        com.singhsec.forgebill.core.todayEpochDay()))) {
+                                nav(Route.Paywall)
+                            } else actions.issueRecurring(rec) { nav(Route.DocDetail(it)) }
+                        }, modifier = Modifier.weight(1f),
+                            enabled = template != null) {
                             Icon(Icons.Filled.PlayArrow, contentDescription = null)
                             Text(" Issue now")
                         }

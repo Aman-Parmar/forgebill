@@ -53,6 +53,7 @@ private data class LineDraft(
     var discountPct: String = "",
     var taxPct: String = "",
     var taxInclusive: Boolean = false,
+    var taxName: String = "Tax",
 )
 
 @Composable
@@ -61,6 +62,7 @@ fun DocEditorScreen(state: AppState, actions: Actions, docId: Long, kind: String
     val existing = state.documents.firstOrNull { it.id == docId }
     val isEstimate = (existing?.kind ?: kind) == DocKind.ESTIMATE
     val profile = state.profile
+    val currency = existing?.currency ?: profile.currency
 
     var clientId by remember(docId) { mutableStateOf(existing?.clientId ?: 0L) }
     var clientName by remember(docId) { mutableStateOf(existing?.clientName ?: "") }
@@ -85,7 +87,8 @@ fun DocEditorScreen(state: AppState, actions: Actions, docId: Long, kind: String
             } else existingLines.forEach { l ->
                 add(LineDraft(l.description, qtyText(l.qtyMilli), l.rateCents,
                     if (l.discountBps > 0) bpsText(l.discountBps) else "",
-                    if (l.taxBps > 0) bpsText(l.taxBps) else "", l.taxInclusive))
+                    if (l.taxBps > 0) bpsText(l.taxBps) else "", l.taxInclusive,
+                    l.taxName))
             }
         }
     }
@@ -100,6 +103,26 @@ fun DocEditorScreen(state: AppState, actions: Actions, docId: Long, kind: String
         if (clientName.isBlank()) { error = "Add a client name first."; return }
         val validLines = lines.filter { it.description.isNotBlank() }
         if (validLines.isEmpty()) { error = "Add at least one line item."; return }
+        for (l in validLines) {
+            val qty = parseQtyMilli(l.qty)
+            if (qty == null || qty <= 0) {
+                error = "Quantity for \"${l.description.trim()}\" must be more than 0."; return }
+            val disc = parsePercentBps(l.discountPct.ifBlank { "0" })
+            if (disc == null || disc !in 0..10000) {
+                error = "Line discount must be between 0% and 100%."; return }
+            val tax = parsePercentBps(l.taxPct.ifBlank { "0" })
+            if (tax == null || tax !in 0..10000) {
+                error = "Tax % must be between 0% and 100%."; return }
+        }
+        val invDisc = parsePercentBps(discountPct.ifBlank { "0" })
+        if (invDisc == null || invDisc !in 0..10000) {
+            error = "Invoice discount must be between 0% and 100%."; return }
+        val dep = parsePercentBps(depositPct.ifBlank { "0" })
+        if (dep == null || dep !in 0..10000) {
+            error = "Deposit must be between 0% and 100%."; return }
+        if (dueDay < issueDay) {
+            error = if (isEstimate) "Valid-until date is before the issue date."
+                else "Due date is before the issue date."; return }
         if (existing == null && !isEstimate &&
             !Entitlements.canCreateInvoice(state.isPro, state.invoicesThisMonth(todayEpochDay()))) {
             nav(Route.Paywall); return
@@ -117,7 +140,8 @@ fun DocEditorScreen(state: AppState, actions: Actions, docId: Long, kind: String
                 qtyMilli = parseQtyMilli(l.qty) ?: 1000, rateCents = l.rateCents,
                 discountBps = parsePercentBps(l.discountPct) ?: 0,
                 taxBps = parsePercentBps(l.taxPct) ?: 0,
-                taxName = profile.defaultTaxName, taxInclusive = l.taxInclusive,
+                taxName = l.taxName.ifBlank { profile.defaultTaxName },
+                taxInclusive = l.taxInclusive,
                 sortOrder = i)
         }
         actions.saveDocument(doc, lineItems) { id -> nav(Route.DocDetail(id)) }
@@ -189,10 +213,11 @@ fun DocEditorScreen(state: AppState, actions: Actions, docId: Long, kind: String
                         LabeledField("Qty", line.qty, { lines[index] = line.copy(qty = it) },
                             Modifier.weight(1f), KeyboardType.Decimal)
                         MoneyField("Rate", line.rateCents,
-                            { lines[index] = line.copy(rateCents = it) }, Modifier.weight(1.4f))
+                            { lines[index] = line.copy(rateCents = it) }, Modifier.weight(1.4f),
+                            currency = currency)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        LabeledField("Discount %", line.discountPct,
+                        LabeledField("Disc. %", line.discountPct,
                             { lines[index] = line.copy(discountPct = it) },
                             Modifier.weight(1f), KeyboardType.Decimal)
                         LabeledField("${profile.defaultTaxName} %", line.taxPct,
@@ -205,7 +230,7 @@ fun DocEditorScreen(state: AppState, actions: Actions, docId: Long, kind: String
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         MoneyText(Money.lineTotalCents(parseQtyMilli(line.qty) ?: 0,
                             line.rateCents, parsePercentBps(line.discountPct) ?: 0),
-                            profile.currency, bold = true)
+                            currency, bold = true)
                     }
                 }
             }
@@ -228,21 +253,21 @@ fun DocEditorScreen(state: AppState, actions: Actions, docId: Long, kind: String
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Subtotal"); MoneyText(totals.subtotalCents, profile.currency)
+                        Text("Subtotal"); MoneyText(totals.subtotalCents, currency)
                     }
                     if (totals.discountCents > 0) Row(Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Discount"); MoneyText(-totals.discountCents, profile.currency)
+                        Text("Discount"); MoneyText(-totals.discountCents, currency)
                     }
                     if (totals.taxCents > 0) Row(Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(profile.defaultTaxName); MoneyText(totals.taxCents, profile.currency)
+                        Text(profile.defaultTaxName); MoneyText(totals.taxCents, currency)
                     }
                     Spacer(Modifier.height(6.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Total", fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.titleMedium)
-                        MoneyText(totals.totalCents, profile.currency, bold = true,
+                        MoneyText(totals.totalCents, currency, bold = true,
                             style = MaterialTheme.typography.titleMedium)
                     }
                 }

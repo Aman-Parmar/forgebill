@@ -51,8 +51,14 @@ fun ReportsScreen(state: AppState, nav: (Route) -> Unit, back: () -> Unit) {
         }
         return
     }
+    // Reports are in the profile currency only — never sum across currencies.
     val invoices = state.documents.filter { it.kind == DocKind.INVOICE &&
+        it.currency == currency &&
         it.status != DocStatus.VOID && it.status != DocStatus.DRAFT }
+    val otherCurrencyCount = state.documents.count {
+        it.kind == DocKind.INVOICE && it.currency != currency }
+    val invoiceIds = invoices.map { it.id }.toSet()
+    val reportPayments = state.payments.filter { it.docId in invoiceIds }
 
     // Revenue by month (payments received), last 6 months
     val months = (5 downTo 0).map { offset ->
@@ -60,7 +66,7 @@ fun ReportsScreen(state: AppState, nav: (Route) -> Unit, back: () -> Unit) {
         val from = date.withDayOfMonth(1).toEpochDay()
         val to = date.withDayOfMonth(date.lengthOfMonth()).toEpochDay()
         date.format(DateTimeFormatter.ofPattern("MMM")) to
-            state.payments.filter { it.epochDay in from..to }.sumOf { it.amountCents }
+            reportPayments.filter { it.epochDay in from..to }.sumOf { it.amountCents }
     }
     val maxMonth = months.maxOf { it.second }.coerceAtLeast(1)
 
@@ -105,6 +111,11 @@ fun ReportsScreen(state: AppState, nav: (Route) -> Unit, back: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             ScreenHeader("Reports", back)
+            if (otherCurrencyCount > 0) Text(
+                "Showing $currency only. $otherCurrencyCount invoice(s) in other " +
+                    "currencies are not included in these totals.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
             SectionTitle("Revenue received by month")
             Card(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(16.dp).height(140.dp).fillMaxWidth(),
@@ -153,7 +164,7 @@ fun ReportsScreen(state: AppState, nav: (Route) -> Unit, back: () -> Unit) {
                     taxByRate.toSortedMap().forEach { (rate, amt) ->
                         Row(Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("At ${rate / 100.0}%")
+                            Text("At ${com.singhsec.forgebill.core.bpsText(rate)}%")
                             MoneyText(amt, currency)
                         }
                     }

@@ -56,10 +56,14 @@ import kotlinx.coroutines.delay
 fun HomeScreen(state: AppState, nav: (Route) -> Unit) {
     val today = todayEpochDay()
     val currency = state.profile.currency
-    val outstanding = outstandingCents(state.documents, state.lines, state.payments, today)
-    val overdue = overdueCents(state.documents, state.lines, state.payments, today)
+    val outstanding = outstandingCents(state.documents, state.lines, state.payments, today, currency)
+    val overdue = overdueCents(state.documents, state.lines, state.payments, today, currency)
     val monthStart = java.time.LocalDate.ofEpochDay(today).withDayOfMonth(1).toEpochDay()
-    val paidThisMonth = state.payments.filter { it.epochDay >= monthStart }.sumOf { it.amountCents }
+    val currencyDocIds = state.documents.filter { it.currency == currency }
+        .map { it.id }.toSet()
+    val paidThisMonth = state.payments.filter {
+        it.docId in currencyDocIds && it.epochDay in monthStart..today
+    }.sumOf { it.amountCents }
     val recent = state.documents.take(6)
 
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp),

@@ -42,6 +42,7 @@ import androidx.core.content.FileProvider
 import com.singhsec.forgebill.core.Entitlements
 import com.singhsec.forgebill.core.Money
 import com.singhsec.forgebill.core.balanceCents
+import com.singhsec.forgebill.core.bpsText
 import com.singhsec.forgebill.core.effectiveStatus
 import com.singhsec.forgebill.core.formatDay
 import com.singhsec.forgebill.core.paidCents
@@ -83,8 +84,9 @@ fun DocDetailScreen(state: AppState, actions: Actions, docId: Long,
     fun sharePdf() {
         scope.launch {
             val file = withContext(Dispatchers.IO) {
-                PdfGenerator.generate(context, state.profile, doc, lines, state.payments,
-                    watermark = !state.isPro)
+                PdfGenerator.generate(context, state.profile,
+                    if (state.isPro) doc else doc.copy(templateId = 0),
+                    lines, state.payments, watermark = !state.isPro)
             }
             val uri = FileProvider.getUriForFile(context,
                 "${context.packageName}.fileprovider", file)
@@ -134,7 +136,7 @@ fun DocDetailScreen(state: AppState, actions: Actions, docId: Long,
                             Column(Modifier.weight(1f)) {
                                 Text(line.description, fontWeight = FontWeight.Medium)
                                 Text("${qtyText(line.qtyMilli)} × ${Money.format(line.rateCents, doc.currency)}" +
-                                    if (line.discountBps > 0) " · ${line.discountBps / 100.0}% off" else "",
+                                    if (line.discountBps > 0) " · ${bpsText(line.discountBps)}% off" else "",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
@@ -166,13 +168,14 @@ fun DocDetailScreen(state: AppState, actions: Actions, docId: Long,
                             Text("Paid"); MoneyText(-paid, doc.currency)
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Balance due", fontWeight = FontWeight.Bold)
-                            MoneyText(balance, doc.currency, bold = true)
+                            Text(if (balance < 0) "Overpaid / credit" else "Balance due",
+                                fontWeight = FontWeight.Bold)
+                            MoneyText(kotlin.math.abs(balance), doc.currency, bold = true)
                         }
                     }
                     if (doc.depositBps > 0 && paid == 0L) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("Deposit due (${doc.depositBps / 100.0}%)")
+                            Text("Deposit due (${bpsText(doc.depositBps)}%)")
                             MoneyText(com.singhsec.forgebill.core.InvoiceMath
                                 .depositDue(totals.totalCents, doc.depositBps), doc.currency)
                         }
@@ -202,7 +205,8 @@ fun DocDetailScreen(state: AppState, actions: Actions, docId: Long,
                 }
             }
             if (isEstimate) {
-                Button(onClick = {
+                if (doc.status != DocStatus.ACCEPTED &&
+                    doc.status != DocStatus.DECLINED) Button(onClick = {
                     if (!Entitlements.canCreateInvoice(state.isPro,
                             state.invoicesThisMonth(todayEpochDay()))) nav(Route.Paywall)
                     else actions.convertEstimate(doc) { nav(Route.DocDetail(it)) }
@@ -280,16 +284,20 @@ fun DocDetailScreen(state: AppState, actions: Actions, docId: Long,
         var amount by remember { mutableStateOf(balance.coerceAtLeast(0)) }
         var method by remember { mutableStateOf("Bank transfer") }
         var note by remember { mutableStateOf("") }
+        var payDay by remember { mutableStateOf(todayEpochDay()) }
+        var payError by remember { mutableStateOf<String?>(null) }
         AlertDialog(onDismissRequest = { showPayment = false },
             title = { Text("Record payment") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    MoneyField("Amount", amount, { amount = it })
+                    MoneyField("Amount", amount, { amount = it }, currency = doc.currency)
+                    DateField("Date received", payDay, { payDay = it })
                     PickerField("Method", method,
                         listOf("Bank transfer", "Cash", "Check", "Card (in person)", "Other")) {
                         method = listOf("Bank transfer", "Cash", "Check", "Card (in person)", "Other")[it]
                     }
                     LabeledField("Note (optional)", note, { note = it })
+                    payError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     Text("HammerBill only records payments you received — it does not process payments.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -297,8 +305,9 @@ fun DocDetailScreen(state: AppState, actions: Actions, docId: Long,
             },
             confirmButton = {
                 TextButton(onClick = {
-                    if (amount > 0) actions.recordPayment(Payment(docId = doc.id,
-                        amountCents = amount, epochDay = todayEpochDay(),
+                    if (amount <= 0) { payError = "Enter an amount above 0."; return@TextButton }
+                    actions.recordPayment(Payment(docId = doc.id,
+                        amountCents = amount, epochDay = payDay,
                         method = method, note = note))
                     showPayment = false
                 }) { Text("Save") }

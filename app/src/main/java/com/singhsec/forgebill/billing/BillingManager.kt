@@ -32,7 +32,12 @@ data class ProductOffer(
  * pauses — records and export stay fully available either way.
  */
 class BillingManager(context: Context) : PurchasesUpdatedListener {
-    private val _isPro = MutableStateFlow(false)
+    // Last known entitlement, so a Pro user is not flashed the paywall (or
+    // stripped of Pro templates) while Play Billing is still connecting.
+    // Refreshed on every successful purchase query; a failed query keeps it.
+    private val prefs = context.applicationContext
+        .getSharedPreferences("hammerbill_billing", Context.MODE_PRIVATE)
+    private val _isPro = MutableStateFlow(prefs.getBoolean("is_pro", false))
     val isPro: StateFlow<Boolean> = _isPro
     private val _offers = MutableStateFlow<List<ProductOffer>>(emptyList())
     val offers: StateFlow<List<ProductOffer>> = _offers
@@ -70,12 +75,18 @@ class BillingManager(context: Context) : PurchasesUpdatedListener {
         val inapp = QueryPurchasesParams.newBuilder()
             .setProductType(BillingClient.ProductType.INAPP).build()
         var subPro = false
-        client.queryPurchasesAsync(subs) { _, purchases ->
+        client.queryPurchasesAsync(subs) { subResult, purchases ->
+            if (subResult.responseCode != BillingClient.BillingResponseCode.OK) return@queryPurchasesAsync
             subPro = purchases.any { it.isProPurchase() }
             purchases.forEach { acknowledgeIfNeeded(it) }
-            client.queryPurchasesAsync(inapp) { _, inappPurchases ->
+            client.queryPurchasesAsync(inapp) { inappResult, inappPurchases ->
+                if (inappResult.responseCode != BillingClient.BillingResponseCode.OK) {
+                    return@queryPurchasesAsync
+                }
                 inappPurchases.forEach { acknowledgeIfNeeded(it) }
-                _isPro.value = subPro || inappPurchases.any { it.isProPurchase() }
+                val pro = subPro || inappPurchases.any { it.isProPurchase() }
+                _isPro.value = pro
+                prefs.edit().putBoolean("is_pro", pro).apply()
             }
         }
     }
@@ -113,7 +124,7 @@ class BillingManager(context: Context) : PurchasesUpdatedListener {
                 val all = subs + inappResult.productDetailsList
                 productDetails = all.associateBy { it.productId }
                 _offers.value = all.map { pd ->
-                    val subOffer = pd.subscriptionOfferDetails?.firstOrNull()
+                    val subOffer = pd.preferredOffer()
                     val price = subOffer?.pricingPhases?.pricingPhaseList?.lastOrNull()?.formattedPrice
                         ?: pd.oneTimePurchaseOfferDetails?.formattedPrice ?: ""
                     ProductOffer(
@@ -135,7 +146,7 @@ class BillingManager(context: Context) : PurchasesUpdatedListener {
             start(); return
         }
         val builder = BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(pd)
-        pd.subscriptionOfferDetails?.firstOrNull()?.offerToken?.let { builder.setOfferToken(it) }
+        pd.preferredOffer()?.offerToken?.let { builder.setOfferToken(it) }
         val params = BillingFlowParams.newBuilder()
             .setProductDetailsParamsList(listOf(builder.build())).build()
         val result = client.launchBillingFlow(activity, params)
@@ -149,12 +160,21 @@ class BillingManager(context: Context) : PurchasesUpdatedListener {
         start(); refresh()
     }
 
+    /** The offer carrying a free-trial phase if there is one, else the first. */
+    private fun ProductDetails.preferredOffer() =
+        subscriptionOfferDetails?.firstOrNull { offer ->
+            offer.pricingPhases.pricingPhaseList.any { it.priceAmountMicros == 0L }
+        } ?: subscriptionOfferDetails?.firstOrNull()
+
     override fun onPurchasesUpdated(result: BillingResult, purchases: MutableList<Purchase>?) {
         when (result.responseCode) {
             BillingClient.BillingResponseCode.OK -> {
                 purchases?.forEach { acknowledgeIfNeeded(it) }
                 queryPurchases()
-                _message.value = "Welcome to HammerBill Pro."
+                _message.value = if (purchases?.any {
+                        it.purchaseState == Purchase.PurchaseState.PENDING } == true) {
+                    "Purchase pending — Pro unlocks when Google Play confirms payment."
+                } else "Welcome to HammerBill Pro."
             }
             BillingClient.BillingResponseCode.USER_CANCELED -> { }
             BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> queryPurchases()

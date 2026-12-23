@@ -32,7 +32,11 @@ class WearDataService : WearableListenerService() {
         val now = System.currentTimeMillis()
         when (command) {
             "start" -> {
-                if (dao.openTimeEntry() == null) {
+                // Watch timer is Pro; pause/resume/stop always allowed so an
+                // open timer is never stranded if Pro lapses mid-job.
+                val isPro = getSharedPreferences("hammerbill_billing", MODE_PRIVATE)
+                    .getBoolean("is_pro", false)
+                if (isPro && dao.openTimeEntry() == null) {
                     val settings = SettingsStore(this).settings.first()
                     dao.insertTime(TimeEntry(
                         clientId = map.getLong("clientId"),

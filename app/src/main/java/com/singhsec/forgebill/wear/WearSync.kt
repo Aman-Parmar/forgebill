@@ -24,7 +24,7 @@ object WearSync {
     ) {
         try {
             val today = todayEpochDay()
-            val outstanding = outstandingCents(docs, lines, payments, today)
+            val outstanding = outstandingCents(docs, lines, payments, today, currency)
             val request = PutDataMapRequest.create(PATH_STATE).apply {
                 dataMap.putLong("outstandingCents", outstanding)
                 dataMap.putString("outstandingText", Money.format(outstanding, currency))

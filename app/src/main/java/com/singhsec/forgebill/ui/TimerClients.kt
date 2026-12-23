@@ -93,7 +93,7 @@ fun TimerScreen(state: AppState, actions: Actions, nav: (Route) -> Unit) {
                             fontWeight = FontWeight.Bold)
                         val billable = TimerMath.billableMinutes(open.elapsedSeconds(now),
                             state.settings.timerIncrementMinutes)
-                        Text("Billable: ${billable / 60.0} hrs · " +
+                        Text("Billable: ${TimerMath.billableHoursText(billable)} hrs · " +
                             Money.format(TimerMath.amountCents(billable, open.rateCents),
                                 state.profile.currency),
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -193,7 +193,7 @@ private fun TimeEntryRow(state: AppState, entry: TimeEntry, selected: Boolean,
                 Text(listOf(entry.clientName, entry.jobLabel).filter { it.isNotBlank() }
                     .joinToString(" · ").ifBlank { "Job" }, fontWeight = FontWeight.Bold)
                 Text("$whenText · ${formatDuration(entry.elapsedSeconds(System.currentTimeMillis()))} " +
-                    "→ ${billable / 60.0} billable hrs" +
+                    "→ ${TimerMath.billableHoursText(billable)} billable hrs" +
                     if (entry.billedDocId != 0L) " · billed" else "",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)

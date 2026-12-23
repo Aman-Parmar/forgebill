@@ -106,15 +106,16 @@ fun WearApp(initial: WearState.Snapshot? = null) {
                         style = MaterialTheme.typography.bodySmall, color = Color.LightGray)
                 }
             }
-            if (!snapshot.isPro && initial == null) {
+            val hasOpenTimer = snapshot.timerLabel.isNotBlank() || snapshot.timerRunning ||
+                snapshot.timerElapsedSec > 0
+            if (!snapshot.isPro && initial == null && !hasOpenTimer) {
                 item {
                     Text("Watch timer is a Pro feature. Enable Pro in the phone app.",
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.bodySmall, color = Color.LightGray)
                 }
             }
-            if (snapshot.timerLabel.isNotBlank() || snapshot.timerRunning ||
-                snapshot.timerElapsedSec > 0) {
+            if (hasOpenTimer) {
                 item {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(snapshot.timerLabel.ifBlank { "Job timer" },
@@ -150,6 +151,8 @@ fun WearApp(initial: WearState.Snapshot? = null) {
                         snapshot = WearState.load(context)
                     }, modifier = Modifier.fillMaxWidth()) { Text("Stop & save") }
                 }
+            } else if (!snapshot.isPro && initial == null) {
+                // Free: no start button on the watch (phone timer stays free).
             } else if (pickingClient) {
                 item { Text("Start timer for", style = MaterialTheme.typography.bodySmall,
                     color = Color.LightGray) }

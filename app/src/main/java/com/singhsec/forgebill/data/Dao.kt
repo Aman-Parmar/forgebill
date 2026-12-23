@@ -43,6 +43,12 @@ interface HammerBillDao {
     @Insert suspend fun insertPayment(p: Payment): Long
     @Delete suspend fun deletePayment(p: Payment)
     @Query("DELETE FROM payments WHERE docId = :docId") suspend fun deletePayments(docId: Long)
+    @Query("UPDATE time_entries SET billedDocId = 0 WHERE billedDocId = :docId")
+    suspend fun clearBilledTime(docId: Long)
+    @Query("UPDATE mileage SET billedDocId = 0 WHERE billedDocId = :docId")
+    suspend fun clearBilledMileage(docId: Long)
+    @Query("UPDATE recurring SET templateDocId = 0 WHERE templateDocId = :docId")
+    suspend fun clearRecurringTemplate(docId: Long)
 
     @Query("SELECT * FROM time_entries ORDER BY startMs DESC") fun timeEntries(): Flow<List<TimeEntry>>
     @Query("SELECT * FROM time_entries WHERE endMs = 0 ORDER BY startMs DESC LIMIT 1") suspend fun openTimeEntry(): TimeEntry?

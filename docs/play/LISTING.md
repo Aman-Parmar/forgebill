@@ -52,7 +52,8 @@ RUN THE BUSINESS SIDE
 
 YOUR RECORDS, ALWAYS
 Export invoices, payments and expenses as CSV for your accountant, or a
-full JSON backup you can re-import. Export is free forever, and existing
+JSON backup of records and settings you can re-import (logo and receipt
+photos stay as files on your phone). Export is free forever, and existing
 records are never locked behind a paywall.
 
 FREE FOREVER: 3 invoices/month, 5 clients, job timer, 1 PDF template,
