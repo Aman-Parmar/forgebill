@@ -1,0 +1,1 @@
+{"description":"HammerBill Stripe Connect payment relay on Cloudflare Workers + D1","engines":{"node":">=22.5.0"},"name":"hammerbill-relay-worker","private":true,"scripts":{"deploy":"wrangler deploy","dev":"wrangler dev","test":"node --test test/*.test.mjs"},"type":"module","version":"1.0.0"}

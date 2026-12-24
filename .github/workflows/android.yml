@@ -45,7 +45,7 @@ jobs:
           echo "OK: wear has no INTERNET permission"
       - name: Relay unit, integration, and security tests
         run: |
-          cd relay && node --version && npm test
+          cd relay && node --version && npm test && cd ../relay-worker && npm test
       - name: Record screenshots (Roborazzi)
         run: ./gradlew :app:recordRoborazziDebug :wear:recordRoborazziDebug --stacktrace
       - name: Upload screenshots

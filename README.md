@@ -7,7 +7,7 @@ Android app for sole traders, contractors and freelancers: invoices,
 estimates, job timer (phone + Wear OS), expenses, mileage, reports, PDF
 share, CSV/JSON export. **Core app fully on-device/offline, no account, no
 ads/tracking, no tax advice.** Optional Pro feature: Stripe Connect payment
-links via the thin relay in `relay/` (invoice number/amount/currency +
+links via the thin relay in `relay-worker/` (Cloudflare Worker + D1; `relay/` is the legacy Node version) (invoice number/amount/currency +
 opaque IDs only; funds settle to the user's own Stripe account; webhook
 sync auto-marks invoices paid). Phone app holds INTERNET for that feature
 only; Wear stays offline.

@@ -1,0 +1,30 @@
+# HammerBill payment relay — Cloudflare Worker.
+# Secrets are NEVER in this file. Set them with:
+#   wrangler secret put STRIPE_SECRET_KEY
+#   wrangler secret put STRIPE_CLIENT_ID
+#   wrangler secret put STRIPE_WEBHOOK_SECRET
+#   wrangler secret put OAUTH_STATE_SECRET
+name = "hammerbill-relay"
+main = "src/worker.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+[vars]
+PUBLIC_BASE_URL = "https://relay.forgebill.singhsec.com"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hammerbill-relay"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+# Daily pruning of acked events / processed webhook ids (30-day retention).
+[triggers]
+crons = ["17 4 * * *"]
+
+# Custom domain — uncomment once forgebill.singhsec.com is a Cloudflare zone
+# (or add the route in the dashboard). Until then the workers.dev URL works;
+# point the app's relay URL at it for testing.
+# [[routes]]
+# pattern = "relay.forgebill.singhsec.com"
+# custom_domain = true

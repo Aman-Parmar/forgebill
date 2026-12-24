@@ -28,10 +28,10 @@ expenses and reports stay on your device.</p>
 HammerBill can add a Stripe payment link to an invoice so your client can
 pay online, and it syncs the paid status back automatically. To do this,
 the app sends only the invoice number, amount, currency, an opaque invoice
-identifier and an anonymous device identifier through our relay server to
+identifier and an anonymous device identifier through our relay (hosted on Cloudflare) to
 Stripe, which processes the payment on your connected Stripe account. No
 client names, emails, line items or card details pass through HammerBill
-or the relay; card payments happen on Stripe's hosted checkout and are
+or the relay (Cloudflare); card payments happen on Stripe's hosted checkout and are
 governed by Stripe's privacy policy. The relay stores only the anonymous
 device identifier (hashed token), your Stripe account ID, and payment
 status events until your app collects them. Disconnect Stripe in Settings
