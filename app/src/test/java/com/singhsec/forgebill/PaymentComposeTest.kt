@@ -151,9 +151,9 @@ class PaymentComposeTest {
                 {},
             )
         }
-        rule.onNodeWithContentDescription("Relay server (HTTPS)").performScrollTo()
+        rule.onNodeWithContentDescription("Relay server (HTTPS, debug only)").performScrollTo()
             .performTextClearance()
-        rule.onNodeWithContentDescription("Relay server (HTTPS)")
+        rule.onNodeWithContentDescription("Relay server (HTTPS, debug only)")
             .performTextInput("http://insecure.example.com")
         rule.onNodeWithText("SAVE URL").performScrollTo().performClick()
         assertNull(saved)
