@@ -14,6 +14,10 @@ private val Context.dataStore by preferencesDataStore("hammerbill_settings")
 
 const val DEFAULT_PAYMENT_RELAY_URL = "https://relay.forgebill.singhsec.com"
 
+/** Release builds always use the production relay; custom URL is debug-only. */
+fun effectiveRelayUrl(stored: String?, isDebugBuild: Boolean): String =
+    if (isDebugBuild && !stored.isNullOrBlank()) stored else DEFAULT_PAYMENT_RELAY_URL
+
 data class AppSettings(
     val onboarded: Boolean = false,
     val themeMode: String = "system", // system | light | dark
@@ -52,7 +56,7 @@ class SettingsStore(private val context: Context) {
             mileageRateCents = p[K.mileage] ?: 70,
             reminderDaysBeforeDue = p[K.reminderDays] ?: 3,
             remindersEnabled = p[K.reminders] ?: false,
-            paymentRelayUrl = p[K.relayUrl] ?: DEFAULT_PAYMENT_RELAY_URL,
+            paymentRelayUrl = effectiveRelayUrl(p[K.relayUrl], com.singhsec.forgebill.BuildConfig.DEBUG),
             stripeConnected = p[K.stripeConnected] ?: false,
             stripeAccountLabel = p[K.stripeLabel] ?: "",
             lastPaymentSyncMs = p[K.lastSyncMs] ?: 0L,

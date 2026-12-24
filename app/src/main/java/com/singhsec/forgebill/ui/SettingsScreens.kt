@@ -2,6 +2,7 @@ package com.singhsec.forgebill.ui
 
 import android.content.Intent
 import android.net.Uri
+import com.singhsec.forgebill.BuildConfig
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -340,11 +341,11 @@ fun SettingsScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back
                     Text(
                         if (settings.stripeConnected)
                             "Stripe connected (${settings.stripeAccountLabel.ifBlank { "active" }})"
-                        else "Connect Stripe to add Pay Online links + QR codes to invoices and auto-mark them paid.",
+                        else "Tap Connect Stripe, sign in, done. Pay Online links + QR codes on invoices, auto-marked paid.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                    LabeledField("Relay server (HTTPS)", relayUrlDraft, { relayUrlDraft = it })
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (BuildConfig.DEBUG) {
+                        LabeledField("Relay server (HTTPS, debug only)", relayUrlDraft, { relayUrlDraft = it })
                         HammerOutlineButton(onClick = {
                             if (PaymentSecurity.isValidRelayBaseUrl(relayUrlDraft)) {
                                 actions.saveSettings(settings.copy(paymentRelayUrl = relayUrlDraft.trim()))
@@ -352,9 +353,11 @@ fun SettingsScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back
                             } else {
                                 message = "Relay URL must be a valid HTTPS URL."
                             }
-                        }, modifier = Modifier.weight(1f)) {
+                        }, modifier = Modifier.fillMaxWidth()) {
                             Text("SAVE URL", fontWeight = FontWeight.Bold)
                         }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (!Entitlements.canUseOnlinePayments(state.isPro)) {
                             HammerButton(onClick = { nav(Route.Paywall) },
                                 modifier = Modifier.weight(1f)) {
