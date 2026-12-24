@@ -54,28 +54,30 @@ class PaymentComposeTest {
         }
     }
 
-    @Test fun freeUserRoutesToPaywallFromOnlinePayLink() {
+    // Debug builds ungate payment links for owner testing; release Pro
+    // gating is covered in PaymentLinksSecurityAndIntegrationTest.
+    @Test fun freeUserUngatedInDebugBuildCreatesLink() {
         val doc = Document(
             id = 1, kind = DocKind.INVOICE, number = "INV-1",
             status = DocStatus.SENT, issueEpochDay = today, dueEpochDay = today + 14,
         )
-        var route: Route? = null
+        var generatedFor: Document? = null
         show {
             DocDetailScreen(
                 AppState(
                     documents = listOf(doc),
                     lines = listOf(LineItem(1, 1, "Work", 1000, 10000)),
                     isPro = false,
+                    settings = AppSettings(onboarded = true, stripeConnected = true),
                 ),
-                Actions(),
+                Actions(generatePaymentLink = { generatedFor = it }),
                 1,
-                { route = it },
+                {},
                 {},
             )
         }
-        rule.onNodeWithText("PAY ONLINE LINK + AUTO-PAID (PRO)", substring = true)
-            .performScrollTo().performClick()
-        assertEquals(Route.Paywall, route)
+        rule.onNodeWithText("CREATE ONLINE PAYMENT LINK").performScrollTo().performClick()
+        assertEquals(doc, generatedFor)
     }
 
     @Test fun proConnectedCreatesLinkShowsActiveCardAndDismissesAlert() {
