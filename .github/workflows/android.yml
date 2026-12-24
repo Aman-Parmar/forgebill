@@ -34,17 +34,18 @@ jobs:
         run: ./gradlew :app:assembleDebug :wear:assembleDebug --stacktrace
       - name: Bundle release (unsigned; upload key is owner-only)
         run: ./gradlew :app:bundleRelease :wear:bundleRelease --stacktrace
-      - name: Verify no INTERNET permission in merged manifests
+      - name: Verify no INTERNET permission in Wear merged manifest
         run: |
           set -e
-          for m in app wear; do
-            f=$(find $m/build/intermediates/merged_manifests -name AndroidManifest.xml | head -1)
-            echo "== $m: $f"
-            if grep -q 'android.permission.INTERNET' "$f"; then
-              echo "INTERNET permission found in $m merged manifest"; exit 1
-            fi
-          done
-          echo "OK: no INTERNET permission"
+          f=$(find wear/build/intermediates/merged_manifests -name AndroidManifest.xml | head -1)
+          echo "== wear: $f"
+          if grep -q 'android.permission.INTERNET' "$f"; then
+            echo "INTERNET permission found in wear merged manifest"; exit 1
+          fi
+          echo "OK: wear has no INTERNET permission"
+      - name: Relay unit, integration, and security tests
+        run: |
+          cd relay && node --version && npm test
       - name: Record screenshots (Roborazzi)
         run: ./gradlew :app:recordRoborazziDebug :wear:recordRoborazziDebug --stacktrace
       - name: Upload screenshots

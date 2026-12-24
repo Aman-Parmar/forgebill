@@ -5,9 +5,12 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import com.singhsec.forgebill.core.Money
+import com.singhsec.forgebill.core.PaymentSecurity
+import com.singhsec.forgebill.core.QrCodeGenerator
 import com.singhsec.forgebill.core.bpsText
 import com.singhsec.forgebill.core.balanceCents
 import com.singhsec.forgebill.core.formatDay
@@ -16,6 +19,7 @@ import com.singhsec.forgebill.core.qtyText
 import com.singhsec.forgebill.core.totals
 import com.singhsec.forgebill.data.BusinessProfile
 import com.singhsec.forgebill.data.DocKind
+import com.singhsec.forgebill.data.DocStatus
 import com.singhsec.forgebill.data.Document
 import com.singhsec.forgebill.data.LineItem
 import com.singhsec.forgebill.data.Payment
@@ -39,10 +43,12 @@ object PdfGenerator {
         val pdf = PdfDocument()
         val docLines = lines.filter { it.docId == doc.id }.sortedBy { it.sortOrder }
         val pages = paginate(docLines)
+        val hasActivePayLink = hasRenderablePaymentLink(doc, docLines, payments)
         // Long payment/notes/terms flow onto their own page(s) instead of
         // running off the bottom of the totals page.
         val footer = footerLines(profile, doc)
-        val footerOnTotalsPage = footer.size <= 10
+        val maxFooterOnTotals = if (hasActivePayLink) 5 else 10
+        val footerOnTotalsPage = footer.size <= maxFooterOnTotals
         val textPages = if (footerOnTotalsPage) emptyList() else footer.chunked(46)
         val pageCount = pages.size + textPages.size
         pages.forEachIndexed { index, pageLines ->
@@ -238,6 +244,44 @@ object PdfGenerator {
             totalRow("Deposit due", com.singhsec.forgebill.core.InvoiceMath.depositDue(totals.totalCents, doc.depositBps))
         }
 
+        val balance = doc.balanceCents(allLines, payments)
+        if (hasRenderablePaymentLink(doc, allLines, payments)) {
+            y += 10f
+            val qrSize = 62f
+            val qrBmp = QrCodeGenerator.render(doc.paymentUrl, 192)
+            val boxTop = y
+            val textX = if (qrBmp != null) M + qrSize + 12f else M
+            val wrapChars = if (qrBmp != null) 66 else 84
+            val urlLines = wrapText(doc.paymentUrl, wrapChars).take(3)
+            val boxBottom = maxOf(boxTop + qrSize, boxTop + 26f + urlLines.size * 11f)
+            c.drawRect(
+                M - 4f,
+                boxTop - 4f,
+                W - M + 4f,
+                boxBottom + 4f,
+                Paint().apply {
+                    color = Color.rgb(245, 243, 239)
+                    style = Paint.Style.FILL
+                },
+            )
+            if (qrBmp != null) {
+                c.drawBitmap(qrBmp, null, RectF(M, boxTop, M + qrSize, boxTop + qrSize), null)
+            }
+            c.drawText("PAY ONLINE", textX, boxTop + 12f, paint(9f, true, Color.rgb(87, 83, 78)))
+            c.drawText(
+                "Scan QR code or open link to pay by card:",
+                textX,
+                boxTop + 24f,
+                paint(9.5f, false, Color.rgb(28, 25, 23)),
+            )
+            var uy = boxTop + 36f
+            for (uLine in urlLines) {
+                c.drawText(uLine, textX, uy, paint(8.5f, true, Color.rgb(28, 25, 23)))
+                uy += 11f
+            }
+            y = boxBottom + 8f
+        }
+
         y += 14f
         for (line in footer) {
             c.drawText(line.text, M, y, paint(line.size, line.bold, line.color))
@@ -255,6 +299,16 @@ object PdfGenerator {
                 paint(9f, color = gray, align = Paint.Align.RIGHT))
         }
     }
+
+    internal fun hasRenderablePaymentLink(
+        doc: Document,
+        lines: List<LineItem>,
+        payments: List<Payment>,
+    ): Boolean =
+        doc.kind == DocKind.INVOICE &&
+            doc.status != DocStatus.VOID &&
+            doc.balanceCents(lines, payments) > 0L &&
+            PaymentSecurity.isValidPaymentUrl(doc.paymentUrl)
 
     internal data class FooterLine(val text: String, val size: Float, val bold: Boolean,
                                   val color: Int, val height: Float)

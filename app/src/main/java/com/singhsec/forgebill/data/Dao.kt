@@ -26,6 +26,8 @@ interface HammerBillDao {
 
     @Query("SELECT * FROM documents ORDER BY issueEpochDay DESC, id DESC") fun documents(): Flow<List<Document>>
     @Query("SELECT * FROM documents WHERE id = :id") suspend fun document(id: Long): Document?
+    @Query("SELECT * FROM documents WHERE syncUuid = :syncUuid LIMIT 1")
+    suspend fun documentBySyncUuid(syncUuid: String): Document?
     @Insert suspend fun insertDocument(d: Document): Long
     @Update suspend fun updateDocument(d: Document)
     @Delete suspend fun deleteDocument(d: Document)
@@ -40,9 +42,17 @@ interface HammerBillDao {
     @Query("DELETE FROM line_items WHERE docId = :docId") suspend fun deleteLines(docId: Long)
 
     @Query("SELECT * FROM payments ORDER BY epochDay DESC") fun payments(): Flow<List<Payment>>
+    @Query("SELECT * FROM payments WHERE docId = :docId") suspend fun paymentsForDoc(docId: Long): List<Payment>
+    @Query("SELECT * FROM payments WHERE externalEventId = :externalEventId LIMIT 1")
+    suspend fun paymentByExternalEventId(externalEventId: String): Payment?
     @Insert suspend fun insertPayment(p: Payment): Long
     @Delete suspend fun deletePayment(p: Payment)
     @Query("DELETE FROM payments WHERE docId = :docId") suspend fun deletePayments(docId: Long)
+
+    @Query("SELECT EXISTS(SELECT 1 FROM sync_events_seen WHERE eventId = :eventId)")
+    suspend fun hasSeenSyncEvent(eventId: String): Boolean
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun markSyncEventSeen(event: ProcessedSyncEvent)
     @Query("UPDATE time_entries SET billedDocId = 0 WHERE billedDocId = :docId")
     suspend fun clearBilledTime(docId: Long)
     @Query("UPDATE mileage SET billedDocId = 0 WHERE billedDocId = :docId")

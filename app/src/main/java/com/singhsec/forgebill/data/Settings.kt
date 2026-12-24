@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.map
 
 private val Context.dataStore by preferencesDataStore("hammerbill_settings")
 
+const val DEFAULT_PAYMENT_RELAY_URL = "https://relay.forgebill.singhsec.com"
+
 data class AppSettings(
     val onboarded: Boolean = false,
     val themeMode: String = "system", // system | light | dark
@@ -20,6 +22,10 @@ data class AppSettings(
     val mileageRateCents: Long = 70,
     val reminderDaysBeforeDue: Int = 3,
     val remindersEnabled: Boolean = false,
+    val paymentRelayUrl: String = DEFAULT_PAYMENT_RELAY_URL,
+    val stripeConnected: Boolean = false,
+    val stripeAccountLabel: String = "",
+    val lastPaymentSyncMs: Long = 0L,
 )
 
 class SettingsStore(private val context: Context) {
@@ -31,6 +37,10 @@ class SettingsStore(private val context: Context) {
         val mileage = longPreferencesKey("mileage_rate")
         val reminderDays = intPreferencesKey("reminder_days")
         val reminders = booleanPreferencesKey("reminders")
+        val relayUrl = stringPreferencesKey("payment_relay_url")
+        val stripeConnected = booleanPreferencesKey("stripe_connected")
+        val stripeLabel = stringPreferencesKey("stripe_account_label")
+        val lastSyncMs = longPreferencesKey("last_payment_sync_ms")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
@@ -42,6 +52,10 @@ class SettingsStore(private val context: Context) {
             mileageRateCents = p[K.mileage] ?: 70,
             reminderDaysBeforeDue = p[K.reminderDays] ?: 3,
             remindersEnabled = p[K.reminders] ?: false,
+            paymentRelayUrl = p[K.relayUrl] ?: DEFAULT_PAYMENT_RELAY_URL,
+            stripeConnected = p[K.stripeConnected] ?: false,
+            stripeAccountLabel = p[K.stripeLabel] ?: "",
+            lastPaymentSyncMs = p[K.lastSyncMs] ?: 0L,
         )
     }
 
@@ -54,6 +68,10 @@ class SettingsStore(private val context: Context) {
             p[K.mileage] = s.mileageRateCents
             p[K.reminderDays] = s.reminderDaysBeforeDue
             p[K.reminders] = s.remindersEnabled
+            p[K.relayUrl] = s.paymentRelayUrl
+            p[K.stripeConnected] = s.stripeConnected
+            p[K.stripeLabel] = s.stripeAccountLabel
+            p[K.lastSyncMs] = s.lastPaymentSyncMs
         }
     }
 }

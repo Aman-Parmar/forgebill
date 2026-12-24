@@ -1,20 +1,20 @@
 # HammerBill — Play Console declarations
 
 ## Data Safety
-- Does your app collect or share any of the required user data types? **No.**
-  The app has no INTERNET permission; all data is stored on-device.
-  User-initiated exports/shares (PDF, CSV, JSON via Android share sheet /
-  file picker) are not collection by the developer.
-- Is all user data encrypted in transit? N/A (no data leaves the device
-  except through user-initiated sharing to apps the user chooses).
-- Data deletion: users delete records in-app or uninstall; no account exists.
+- Does your app collect or share any of the required user data types? **Yes (Optional Pro feature only).**
+  Core invoicing, clients, timer, expenses, mileage, and reports stay 100% on-device.
+  If a Pro user opts into Stripe Connect payment links, transient invoice metadata
+  (invoice number, integer amount, currency, opaque invoice sync UUID, and anonymous
+  device token) passes through the payment relay to Stripe. No client names, emails,
+  or line-item PII are sent.
+- Is all user data encrypted in transit? **Yes (HTTPS/TLS enforced).**
+- Data deletion: users delete records in-app, disconnect Stripe in Settings, or uninstall.
 
 ## Financial features declaration
-Select: **"My app doesn't provide any financial features."**
-HammerBill creates invoice/estimate documents and records payments the user
-received elsewhere. It does not offer banking, loans, payments, money
-transfer, wallets, BNPL, trading, crypto, insurance, credit monitoring or
-financial advice, and never moves money. Category is **Business**, not Finance.
+Declare Stripe Connect third-party payment-link facilitation for client invoices:
+HammerBill generates Stripe Checkout links on the contractor's own connected Stripe
+account and syncs webhook settlement status. HammerBill itself never holds funds,
+custody, or process cards directly. Category is **Business**.
 
 ## Content rating (IARC questionnaire)
 - Category: Utility / Business. No violence, sexual content, language,
@@ -30,7 +30,9 @@ financial advice, and never moves money. Category is **Business**, not Finance.
   recurring invoices due to issue. Never sent to clients.
 - VIBRATE: haptic confirmation for watch/phone timer actions.
 - WAKE_LOCK (Wear): timer display/complication updates.
-- No INTERNET, no location (mileage is manual odometer entry), no contacts,
+- INTERNET & ACCESS_NETWORK_STATE (phone app only): optional Pro Stripe Connect
+  OAuth, payment-link creation, and automated payment status sync.
+- No location (mileage is manual odometer entry), no contacts,
   no camera/microphone (receipt/logo via system photo picker), no SMS/calls.
 - BILLING (added by Play Billing library): Pro subscription/lifetime purchase.
 
