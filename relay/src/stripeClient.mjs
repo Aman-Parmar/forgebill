@@ -41,6 +41,16 @@ export function createStripeClient({ stripeSecretKey, stripeClientId, fetchImpl 
       };
     },
 
+    async getPaymentIntentMetadata(paymentIntentId, stripeAccountId) {
+      const res = await fetchImpl(
+        `https://api.stripe.com/v1/payment_intents/${encodeURIComponent(paymentIntentId)}`,
+        { headers: { Authorization: `Bearer ${stripeSecretKey}`, "Stripe-Account": stripeAccountId } },
+      );
+      const json = await res.json();
+      if (!res.ok) return null;
+      return json?.metadata || null;
+    },
+
     async createCheckoutSession({
       stripeAccountId,
       docSyncId,

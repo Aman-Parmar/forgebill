@@ -66,6 +66,14 @@ export function createRelayHandler({
   allowedPaymentHosts = DEFAULT_ALLOWED_PAYMENT_HOSTS,
   nowMs = () => Date.now(),
 }) {
+  const rateBuckets = new Map();
+  function rateLimited(key, limit, windowMs = 60_000) {
+    const now = nowMs();
+    const bucket = (rateBuckets.get(key) || []).filter((t) => now - t < windowMs);
+    if (bucket.length >= limit) { rateBuckets.set(key, bucket); return true; }
+    bucket.push(now); rateBuckets.set(key, bucket); return false;
+  }
+
   function authenticate(req) {
     const deviceId = req.headers["x-device-id"];
     const token = parseBearer(req);
@@ -87,6 +95,9 @@ export function createRelayHandler({
       }
 
       if (method === "POST" && pathname === "/v1/devices/register") {
+        if (rateLimited(`register:${req.socket?.remoteAddress || "?"}`, 20)) {
+          return jsonResponse(res, 429, { error: "Too many requests" });
+        }
         const raw = await readRawBody(req);
         let body;
         try { body = JSON.parse(raw); } catch { return jsonResponse(res, 400, { error: "Invalid JSON" }); }
@@ -185,6 +196,9 @@ export function createRelayHandler({
       if (method === "POST" && pathname === "/v1/payment-links") {
         const auth = authenticate(req);
         if (!auth) return jsonResponse(res, 401, { error: "Unauthorized" });
+        if (rateLimited(`links:${auth.deviceId}`, 60)) {
+          return jsonResponse(res, 429, { error: "Too many requests" });
+        }
         if (!auth.record.stripeAccountId) {
           return jsonResponse(res, 400, { error: "Stripe account not connected" });
         }
@@ -244,7 +258,14 @@ export function createRelayHandler({
         }
 
         const obj = event.data?.object || {};
-        const meta = obj.metadata || {};
+        let meta = obj.metadata || {};
+        // charge.refunded: metadata lives on the PaymentIntent, not the Charge.
+        if (!meta.hb_device_id && typeof obj.payment_intent === "string" &&
+            typeof stripe.getPaymentIntentMetadata === "function") {
+          const acct = event.account || undefined;
+          try { meta = (await stripe.getPaymentIntentMetadata(obj.payment_intent, acct)) || meta; }
+          catch { /* fall through to ignored */ }
+        }
         const deviceId = meta.hb_device_id;
         const docSyncId = meta.hb_doc_sync_id;
         if (!isValidUuidV4(deviceId) || !isValidUuidV4(docSyncId) || !store.getDevice(deviceId)) {
@@ -253,7 +274,8 @@ export function createRelayHandler({
         }
 
         const createdSec = typeof event.created === "number" ? event.created : Math.floor(nowMs() / 1000);
-        if (event.type === "checkout.session.completed" && obj.payment_status === "paid") {
+        if ((event.type === "checkout.session.completed" && obj.payment_status === "paid") ||
+            event.type === "checkout.session.async_payment_succeeded") {
           const amountCents = Number(obj.amount_total);
           const currency = String(obj.currency || "").toUpperCase();
           if (Number.isSafeInteger(amountCents) && amountCents > 0 && currency.length === 3) {
@@ -287,6 +309,14 @@ export function createRelayHandler({
               acked: false,
             });
           }
+        } else if (event.type === "checkout.session.async_payment_failed") {
+          store.appendDeviceEvent(deviceId, {
+            eventId: event.id, type: "session_expired", docSyncId,
+            docNumber: String(meta.hb_doc_number || ""), amountCents: 0,
+            currency: String(meta.hb_currency || "USD").toUpperCase(),
+            providerRef: String(obj.id || event.id),
+            occurredEpochDay: epochDayFromUnix(createdSec), createdMs: nowMs(), acked: false,
+          });
         } else if (event.type === "checkout.session.expired") {
           store.appendDeviceEvent(deviceId, {
             eventId: event.id,

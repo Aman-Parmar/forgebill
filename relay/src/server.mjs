@@ -11,8 +11,18 @@ const stripeWebhookSecret = process.env.STRIPE_WEBHOOK_SECRET || "";
 const oauthStateSecret = process.env.OAUTH_STATE_SECRET || "";
 const publicBaseUrl = process.env.PUBLIC_BASE_URL || `http://localhost:${port}`;
 
-if (!oauthStateSecret || !stripeWebhookSecret) {
-  console.error("OAUTH_STATE_SECRET and STRIPE_WEBHOOK_SECRET must be set.");
+const missing = [
+  ["STRIPE_SECRET_KEY", stripeSecretKey],
+  ["STRIPE_CLIENT_ID", stripeClientId],
+  ["STRIPE_WEBHOOK_SECRET", stripeWebhookSecret],
+  ["OAUTH_STATE_SECRET", oauthStateSecret],
+].filter(([, v]) => !v).map(([k]) => k);
+if (missing.length) {
+  console.error(`Missing required env: ${missing.join(", ")}`);
+  process.exit(1);
+}
+if (!publicBaseUrl.startsWith("https://") && !publicBaseUrl.includes("localhost")) {
+  console.error("PUBLIC_BASE_URL must be https:// in production.");
   process.exit(1);
 }
 

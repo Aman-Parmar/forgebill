@@ -335,3 +335,57 @@ test("security: rejects malicious upstream payment URL from Stripe mock", async 
     },
   );
 });
+
+test("webhook: charge.refunded resolves metadata via PaymentIntent; async payment succeeds", async () => {
+  const fixedNow = 1_760_000_000_000;
+  const deviceId = "44444444-4444-4444-8444-444444444444";
+  const token = "tokC_0123456789abcdef0123456789abcdef";
+  const docSyncId = "55555555-5555-4555-8555-555555555555";
+  const meta = { hb_device_id: deviceId, hb_doc_sync_id: docSyncId, hb_doc_number: "INV-9", hb_currency: "USD" };
+  await withServer({
+    nowMs: () => fixedNow,
+    stripeOverrides: { async getPaymentIntentMetadata() { return meta; } },
+  }, async ({ baseUrl, store }) => {
+    store.saveDevice(deviceId, { tokenHash: "x", stripeAccountId: "acct_1", stripeAccountLabel: "", createdMs: fixedNow });
+    const send = async (event) => {
+      const raw = JSON.stringify(event);
+      return fetch(`${baseUrl}/v1/webhooks/stripe`, {
+        method: "POST",
+        headers: { "stripe-signature": signWebhook(raw, WEBHOOK_SECRET, fixedNow / 1000) },
+        body: raw,
+      });
+    };
+    // Refund charge carries no metadata; relay must fetch it from the PI.
+    let res = await send({ id: "evt_refund1", type: "charge.refunded", created: fixedNow / 1000,
+      data: { object: { id: "ch_1", payment_intent: "pi_1", amount_refunded: 5000, currency: "usd", metadata: {} } } });
+    assert.equal(res.status, 200);
+    // Async payment method settling after checkout completion.
+    res = await send({ id: "evt_async1", type: "checkout.session.async_payment_succeeded", created: fixedNow / 1000,
+      data: { object: { id: "cs_1", payment_intent: "pi_2", amount_total: 12000, currency: "usd", metadata: meta } } });
+    assert.equal(res.status, 200);
+    // Duplicate async event is idempotent.
+    res = await send({ id: "evt_async1", type: "checkout.session.async_payment_succeeded", created: fixedNow / 1000,
+      data: { object: { id: "cs_1", payment_intent: "pi_2", amount_total: 12000, currency: "usd", metadata: meta } } });
+    assert.equal((await res.json()).duplicate, true);
+    const events = store.getUnackedEvents(deviceId);
+    assert.equal(events.length, 2);
+    assert.equal(events[0].type, "payment_refunded");
+    assert.equal(events[0].amountCents, 5000);
+    assert.equal(events[1].type, "payment_succeeded");
+    assert.equal(events[1].amountCents, 12000);
+  });
+});
+
+test("security: device registration is rate limited", async () => {
+  await withServer({}, async ({ baseUrl }) => {
+    let last;
+    for (let i = 0; i < 21; i++) {
+      last = await fetch(`${baseUrl}/v1/devices/register`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ deviceId: `66666666-6666-4666-8666-${String(i).padStart(12, "0")}`,
+          deviceToken: "tokR_0123456789abcdef0123456789abcdef" }),
+      });
+    }
+    assert.equal(last.status, 429);
+  });
+});

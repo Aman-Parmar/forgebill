@@ -692,7 +692,7 @@ fun OnboardingScreen(state: AppState, actions: Actions, done: (Boolean) -> Unit)
                 currency = listOf("USD", "GBP", "EUR", "CAD", "AUD", "NZD", "INR", "ZAR")[it]
             }
             Spacer(Modifier.height(16.dp))
-            Text("No account. Nothing leaves this phone.",
+            Text("No account. Records stay on this phone; optional Pro payment links use Stripe.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.weight(1f))

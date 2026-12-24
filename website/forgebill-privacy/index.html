@@ -15,14 +15,27 @@ footer{margin-top:48px;color:#78716c;font-size:.9em}
 </head>
 <body>
 <h1>HammerBill Privacy Policy</h1>
-<p><em>Last updated: December 23, 2026</em></p>
-<p>HammerBill is an offline invoicing app for tradespeople and freelancers.
-This policy is short because the app is built so there is almost nothing to
-disclose.</p>
+<p><em>Last updated: December 24, 2026</em></p>
+<p>HammerBill is an invoicing app for tradespeople and freelancers. The core
+app works fully offline on your phone. One optional Pro feature — online
+payment links — uses the internet, described below.</p>
 <h2>Data we collect</h2>
-<p><strong>None.</strong> HammerBill has no account system, no server, no
-analytics, no advertising and no tracking. The app does not even hold the
-Android INTERNET permission, so it cannot send your data anywhere.</p>
+<p><strong>Core app: none.</strong> HammerBill has no account system, no
+analytics, no advertising and no tracking. Invoices, clients, timer,
+expenses and reports stay on your device.</p>
+<h2>Optional Pro payment links (Stripe)</h2>
+<p>If you subscribe to Pro and choose to connect your own Stripe account,
+HammerBill can add a Stripe payment link to an invoice so your client can
+pay online, and it syncs the paid status back automatically. To do this,
+the app sends only the invoice number, amount, currency, an opaque invoice
+identifier and an anonymous device identifier through our relay server to
+Stripe, which processes the payment on your connected Stripe account. No
+client names, emails, line items or card details pass through HammerBill
+or the relay; card payments happen on Stripe's hosted checkout and are
+governed by Stripe's privacy policy. The relay stores only the anonymous
+device identifier (hashed token), your Stripe account ID, and payment
+status events until your app collects them. Disconnect Stripe in Settings
+at any time to stop this; existing records stay on your phone.</p>
 <h2>Data stored on your device</h2>
 <p>Everything you enter — business profile, clients, invoices, estimates,
 time entries, expenses, mileage, receipt and logo photos — is stored only
@@ -40,9 +53,9 @@ and tells the app whether Pro is active; we never receive your payment
 details. See Google's privacy policy for how Play handles purchases.</p>
 <h2>Deleting your data</h2>
 <p>Delete individual records in the app, clear the app's storage in Android
-settings, or uninstall the app. Because we hold no copy, deletion on your
-device is complete and final — export a backup first if you may want the
-records later.</p>
+settings, or uninstall the app. Disconnecting Stripe in Settings removes
+your Stripe account link from the relay. Export a backup first if you may
+want the records later.</p>
 <h2>Children</h2>
 <p>HammerBill is a business tool intended for adults and is not directed at
 children.</p>

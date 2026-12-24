@@ -23,7 +23,23 @@ export class RelayStore {
     }
   }
 
+  _prune() {
+    const stamps = [...Object.values(this.state.webhookEvents),
+      ...Object.values(this.state.deviceEvents).flat().map((e) => e.createdMs || 0)];
+    if (!stamps.length) return;
+    const cutoff = Math.max(...stamps) - 30 * 24 * 60 * 60 * 1000;
+    for (const [id, ms] of Object.entries(this.state.webhookEvents)) {
+      if (ms < cutoff) delete this.state.webhookEvents[id];
+    }
+    for (const [deviceId, list] of Object.entries(this.state.deviceEvents)) {
+      const kept = list.filter((e) => !e.acked || (e.createdMs || 0) >= cutoff);
+      if (kept.length) this.state.deviceEvents[deviceId] = kept;
+      else delete this.state.deviceEvents[deviceId];
+    }
+  }
+
   _persist() {
+    this._prune();
     if (!this.filePath) return;
     fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
     const tmp = `${this.filePath}.${process.pid}.tmp`;

@@ -1,13 +1,16 @@
-# HammerBill — invoices, estimates & job timer (offline)
+# HammerBill — invoices, estimates & job timer
 
 Display name **HammerBill** (repo/package keep the portfolio codename
 `forgebill` / `com.singhsec.forgebill`).
 
-Fully on-device Android app for sole traders, contractors and freelancers:
-invoices, estimates, job timer (phone + Wear OS), expenses, mileage,
-reports, PDF share, CSV/JSON export. **No account, no server, no INTERNET
-permission, no payment processing, no tax advice** — arithmetic and records
-only.
+Android app for sole traders, contractors and freelancers: invoices,
+estimates, job timer (phone + Wear OS), expenses, mileage, reports, PDF
+share, CSV/JSON export. **Core app fully on-device/offline, no account, no
+ads/tracking, no tax advice.** Optional Pro feature: Stripe Connect payment
+links via the thin relay in `relay/` (invoice number/amount/currency +
+opaque IDs only; funds settle to the user's own Stripe account; webhook
+sync auto-marks invoices paid). Phone app holds INTERNET for that feature
+only; Wear stays offline.
 
 - Phone: Kotlin, Compose Material 3, Room, DataStore, WorkManager, Glance,
   Play Billing 9.2.1. compileSdk 37 (Dec 2026 AndroidX requires it), target SDK 36, minSdk 26.
@@ -17,7 +20,7 @@ only.
   inclusive/exclusive, discounts, deposits, rounding, numbering, aging and
   timer rounding.
 - Build proof is GitHub Actions (`.github/workflows/android.yml`): unit
-  tests, lint, assembleDebug, bundleRelease, merged-manifest INTERNET check,
+  tests, lint, assembleDebug, bundleRelease, merged-manifest check (Wear INTERNET-absent),
   Roborazzi screenshots.
 - Play submission pack: `docs/play/`.
 

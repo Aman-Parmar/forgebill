@@ -19,10 +19,10 @@ HammerBill is the invoice app for people who work on site, not at a desk.
 Create a professional invoice or estimate in under a minute, share the PDF
 through your own email or messages, and get on with the job.
 
-FULLY OFFLINE. NO ACCOUNT. NO SERVER.
-HammerBill has no internet permission at all. Your clients, invoices, rates
-and receipts never leave your phone. No sign-up, no subscription required to
-start, no ads, no tracking.
+OFFLINE CORE. NO ACCOUNT.
+Your clients, invoices, rates and receipts stay on your phone. No sign-up,
+no subscription required to start, no ads, no tracking. The only online
+feature is optional Pro payment links, below.
 
 JOB TIMER THAT BECOMES INVOICE LINES
 Start the timer when you arrive — on your phone or your Wear OS watch —
@@ -59,12 +59,17 @@ records are never locked behind a paywall.
 FREE FOREVER: 3 invoices/month, 5 clients, job timer, 1 PDF template,
 CSV/JSON export.
 PRO: unlimited invoices and clients, all templates with no watermark,
-expenses, mileage, recurring invoices, reports and the watch timer.
+expenses, mileage, recurring invoices, reports, the watch timer, and
+Stripe payment links — connect your own Stripe account, add a pay link to
+an invoice, and HammerBill marks it paid automatically when your client
+pays. Funds go to your Stripe account; HammerBill never holds money or
+card details.
 $6.99/month, $49.99/year with a 7-day free trial, or $99.99 lifetime.
 Prices may vary by region; Google Play shows your local price.
 
-HammerBill does arithmetic and records only. It does not process payments
-and does not provide tax advice — check tax figures with your accountant.
+HammerBill does not provide tax advice — check tax figures with your
+accountant. Online payments are processed by Stripe on your own connected
+account.
 
 Questions? support@singhsec.com
 
