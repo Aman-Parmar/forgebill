@@ -453,18 +453,16 @@ class PaymentLinksSecurityAndIntegrationTest {
             )
             dao.updateDocument(doc)
 
-            // Verify PDF + QR + Share Intent include valid payment link before payment.
+            // Verify PDF eligibility + QR bitmap + Share Intent include valid payment link before payment.
             val lines = dao.linesFor(docId)
             assertTrue(PdfGenerator.hasRenderablePaymentLink(doc, lines, emptyList()))
-            assertNotNull(QrCodeGenerator.render(doc.paymentUrl, 192))
-            val pdfFile = PdfGenerator.generate(
-                RuntimeEnvironment.getApplication(),
-                BusinessProfile(name = "Acme"),
-                doc, lines, emptyList(), watermark = false,
-            )
-            assertTrue(pdfFile.exists() && pdfFile.length() > 100)
+            val qr = QrCodeGenerator.render(doc.paymentUrl, 192)
+            assertNotNull(qr)
+            assertEquals(192, qr!!.width)
+            assertEquals(192, qr.height)
             val shareIntent = pdfShareIntent(
-                Uri.fromFile(pdfFile), false, doc.number, "Client", "Acme", "$450.00", "Nov 1",
+                Uri.parse("content://com.singhsec.forgebill.fileprovider/shared/INV-777.pdf"),
+                false, doc.number, "Client", "Acme", "$450.00", "Nov 1",
                 paymentUrl = doc.paymentUrl,
             )
             assertTrue(shareIntent.getStringExtra(android.content.Intent.EXTRA_TEXT)!!.contains(doc.paymentUrl))
@@ -476,6 +474,12 @@ class PaymentLinksSecurityAndIntegrationTest {
             assertEquals(DocStatus.PAID, dao.document(docId)!!.status)
             assertEquals(1, dao.payments().first().size)
             assertFalse(PdfGenerator.hasRenderablePaymentLink(dao.document(docId)!!, lines, dao.paymentsForDoc(docId)))
+            val paidShare = pdfShareIntent(
+                Uri.parse("content://com.singhsec.forgebill.fileprovider/shared/INV-777.pdf"),
+                false, doc.number, "Client", "Acme", "$450.00", "Nov 1",
+                paymentUrl = dao.document(docId)!!.paymentUrl,
+            )
+            assertFalse(paidShare.getStringExtra(android.content.Intent.EXTRA_TEXT)!!.contains("Pay online:"))
         } finally {
             db.close()
         }

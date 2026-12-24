@@ -70,7 +70,7 @@ object PaymentSecurity {
 
     /** Sanitize text sent to external checkout description so no client PII or control chars leak. */
     fun sanitizeCheckoutDescription(docNumber: String): String {
-        val clean = docNumber.replace(Regex("[\\r\\n\\x00-\\x1f]"), " ").trim()
+        val clean = docNumber.replace(Regex("[\\r\\n\\x00-\\x1f]+"), " ").trim()
         return if (clean.isBlank()) "HammerBill Invoice" else "Invoice ${clean.take(64)}"
     }
 }
