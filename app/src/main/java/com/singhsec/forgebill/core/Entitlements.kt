@@ -16,6 +16,15 @@ object Entitlements {
         isPro || templateId in 0 until FREE_TEMPLATES
 
     fun canUseProFeature(isPro: Boolean): Boolean = isPro
+
+    fun canUseOnlinePayments(isPro: Boolean): Boolean = isPro
+
+    fun canCreatePaymentLink(
+        isPro: Boolean,
+        kind: String,
+        status: String,
+        balanceCents: Long,
+    ): Boolean = isPro && kind == "INVOICE" && status != "VOID" && balanceCents > 0
 }
 
 object Products {

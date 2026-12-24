@@ -5,10 +5,17 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.singhsec.forgebill.billing.BillingManager
+import com.singhsec.forgebill.core.Entitlements
+import com.singhsec.forgebill.core.InvoiceMath
+import com.singhsec.forgebill.core.LineInput
 import com.singhsec.forgebill.core.Money
 import com.singhsec.forgebill.core.Numbering
+import com.singhsec.forgebill.core.PaymentSecurity
 import com.singhsec.forgebill.core.TimerMath
+import com.singhsec.forgebill.core.balanceCents
+import com.singhsec.forgebill.core.effectiveStatus
 import com.singhsec.forgebill.core.todayEpochDay
+import com.singhsec.forgebill.core.totals
 import com.singhsec.forgebill.data.AppSettings
 import com.singhsec.forgebill.data.BusinessProfile
 import com.singhsec.forgebill.data.CatalogItem
@@ -22,11 +29,17 @@ import com.singhsec.forgebill.data.Import
 import com.singhsec.forgebill.data.LineItem
 import com.singhsec.forgebill.data.Mileage
 import com.singhsec.forgebill.data.Payment
+import com.singhsec.forgebill.data.PaymentCredentialStore
+import com.singhsec.forgebill.data.PaymentLinkState
 import com.singhsec.forgebill.data.Recurring
 import com.singhsec.forgebill.data.SettingsStore
 import com.singhsec.forgebill.data.TimeEntry
+import com.singhsec.forgebill.payments.PaymentReconciler
+import com.singhsec.forgebill.payments.PaymentRelayClient
+import com.singhsec.forgebill.payments.PaymentSyncWorker
 import com.singhsec.forgebill.wear.WearSync
 import com.singhsec.forgebill.widget.OutstandingWidget
+import java.util.UUID
 import androidx.glance.appwidget.updateAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -42,6 +55,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val dao = db.dao()
     private val writeMutex = Mutex()
     private val settingsStore = SettingsStore(app)
+    private val relayClient = PaymentRelayClient(PaymentCredentialStore(app))
     val billing = BillingManager(app)
 
     private val _state = MutableStateFlow(AppState())
@@ -114,13 +128,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 dao.clearRecurringTemplate(d.id); dao.deleteDocument(d)
             } } },
         setDocStatus = { d, status -> viewModelScope.launch {
-            dao.updateDocument(d.copy(status = status, updatedMs = System.currentTimeMillis())) } },
+            val updated = if (status == DocStatus.VOID) {
+                PaymentReconciler.invalidateStaleLinkIfNeeded(d.copy(status = status), 0L)
+            } else {
+                d.copy(status = status)
+            }
+            dao.updateDocument(updated.copy(updatedMs = System.currentTimeMillis())) } },
         duplicateDocument = { d, onDone -> viewModelScope.launch {
             val lines = dao.linesFor(d.id)
             val copy = d.copy(id = 0, number = "", status = DocStatus.DRAFT, recurringId = 0,
                 issueEpochDay = todayEpochDay(),
                 dueEpochDay = todayEpochDay() + (d.dueEpochDay - d.issueEpochDay).coerceAtLeast(0),
-                createdMs = System.currentTimeMillis())
+                createdMs = System.currentTimeMillis(),
+                syncUuid = "", paymentUrl = "", paymentSessionId = "",
+                paymentLinkState = PaymentLinkState.NONE, paymentLinkAmountCents = 0L,
+                paymentLinkCurrency = "", paymentSyncAlert = "")
             val id = saveDocumentInternal(copy, lines.map { it.copy(id = 0, docId = 0) })
             onDone(id) } },
         convertEstimate = { d, onDone -> viewModelScope.launch {
@@ -128,7 +150,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val lines = dao.linesFor(d.id)
             val invoice = d.copy(id = 0, kind = DocKind.INVOICE, number = "", recurringId = 0,
                 status = DocStatus.DRAFT, issueEpochDay = todayEpochDay(),
-                dueEpochDay = todayEpochDay() + 14, createdMs = System.currentTimeMillis())
+                dueEpochDay = todayEpochDay() + 14, createdMs = System.currentTimeMillis(),
+                syncUuid = "", paymentUrl = "", paymentSessionId = "",
+                paymentLinkState = PaymentLinkState.NONE, paymentLinkAmountCents = 0L,
+                paymentLinkCurrency = "", paymentSyncAlert = "")
             val id = saveDocumentInternal(invoice, lines.map { it.copy(id = 0, docId = 0) })
             dao.updateDocument(d.copy(status = DocStatus.ACCEPTED))
             onDone(id) } },
@@ -209,7 +234,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 val lines = dao.linesFor(template.id)
                 val doc = template.copy(id = 0, number = "", status = DocStatus.DRAFT,
                     issueEpochDay = todayEpochDay(), dueEpochDay = todayEpochDay() + 14,
-                    recurringId = r.id, createdMs = System.currentTimeMillis())
+                    recurringId = r.id, createdMs = System.currentTimeMillis(),
+                    syncUuid = "", paymentUrl = "", paymentSessionId = "",
+                    paymentLinkState = PaymentLinkState.NONE, paymentLinkAmountCents = 0L,
+                    paymentLinkCurrency = "", paymentSyncAlert = "")
                 val id = saveDocumentInternal(doc, lines.map { it.copy(id = 0, docId = 0) })
                 dao.updateRecurring(r.copy(nextEpochDay = todayEpochDay() + r.frequencyDays))
                 onDone(id)
@@ -275,6 +303,141 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         buy = { productId -> activity?.let { billing.launchPurchase(it, productId) } },
         restore = { billing.restore() },
         clearBillingMessage = { billing.clearMessage() },
+        startStripeConnect = { onAuthorizeUrl -> viewModelScope.launch {
+            val s = _state.value
+            if (!Entitlements.canUseOnlinePayments(s.isPro)) {
+                _state.value = s.copy(paymentMessage = "HammerBill Pro is required for online payment links.")
+                return@launch
+            }
+            _state.value = _state.value.copy(paymentBusy = true, paymentMessage = null)
+            try {
+                val url = relayClient.startStripeConnect(s.settings.paymentRelayUrl)
+                _state.value = _state.value.copy(paymentBusy = false)
+                onAuthorizeUrl(url)
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(paymentBusy = false,
+                    paymentMessage = e.message ?: "Could not start Stripe Connect.")
+            }
+        } },
+        refreshStripeConnect = { viewModelScope.launch {
+            val s = _state.value
+            if (!PaymentSecurity.isValidRelayBaseUrl(s.settings.paymentRelayUrl)) return@launch
+            _state.value = _state.value.copy(paymentBusy = true)
+            try {
+                val status = relayClient.getConnectStatus(s.settings.paymentRelayUrl)
+                settingsStore.update(s.settings.copy(
+                    stripeConnected = status.connected,
+                    stripeAccountLabel = status.accountLabel,
+                ))
+                if (status.connected) {
+                    PaymentSyncWorker.syncOnce(db, relayClient, s.settings.paymentRelayUrl)
+                    PaymentSyncWorker.schedulePeriodic(getApplication())
+                }
+                _state.value = _state.value.copy(
+                    paymentBusy = false,
+                    paymentMessage = if (status.connected) "Stripe connected (${status.accountLabel})."
+                    else "Stripe is not connected yet.",
+                )
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(paymentBusy = false,
+                    paymentMessage = e.message ?: "Could not verify Stripe connection.")
+            }
+        } },
+        disconnectStripe = { viewModelScope.launch {
+            val s = _state.value
+            _state.value = _state.value.copy(paymentBusy = true)
+            try {
+                if (PaymentSecurity.isValidRelayBaseUrl(s.settings.paymentRelayUrl)) {
+                    relayClient.disconnectStripe(s.settings.paymentRelayUrl)
+                }
+                settingsStore.update(s.settings.copy(stripeConnected = false, stripeAccountLabel = ""))
+                _state.value = _state.value.copy(paymentBusy = false, paymentMessage = "Stripe disconnected.")
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(paymentBusy = false,
+                    paymentMessage = e.message ?: "Could not disconnect Stripe.")
+            }
+        } },
+        generatePaymentLink = { doc -> viewModelScope.launch {
+            val s = _state.value
+            val docLines = s.linesFor(doc.id)
+            val balance = doc.balanceCents(docLines, s.payments)
+            val effStatus = doc.effectiveStatus(docLines, s.payments, todayEpochDay())
+            if (!Entitlements.canCreatePaymentLink(s.isPro, doc.kind, effStatus, balance)) {
+                _state.value = s.copy(paymentMessage = "Pro subscription and a positive invoice balance are required.")
+                return@launch
+            }
+            if (!s.settings.stripeConnected) {
+                _state.value = s.copy(paymentMessage = "Connect Stripe in Settings first.")
+                return@launch
+            }
+            _state.value = _state.value.copy(paymentBusy = true, paymentMessage = null)
+            try {
+                val syncUuid = doc.syncUuid.takeIf { PaymentSecurity.isValidSyncUuid(it) }
+                    ?: UUID.randomUUID().toString()
+                if (syncUuid != doc.syncUuid) {
+                    writeMutex.withLock {
+                        val fresh = dao.document(doc.id) ?: return@withLock
+                        dao.updateDocument(fresh.copy(syncUuid = syncUuid, updatedMs = System.currentTimeMillis()))
+                    }
+                }
+                val idempotencyKey = "$syncUuid:$balance:${doc.currency}"
+                val link = relayClient.createPaymentLink(
+                    relayBaseUrl = s.settings.paymentRelayUrl,
+                    docSyncId = syncUuid,
+                    docNumber = doc.number,
+                    currency = doc.currency,
+                    amountCents = balance,
+                    idempotencyKey = idempotencyKey,
+                )
+                writeMutex.withLock { db.withTransaction {
+                    val fresh = dao.document(doc.id) ?: return@withTransaction
+                    dao.updateDocument(fresh.copy(
+                        syncUuid = syncUuid,
+                        status = if (fresh.status == DocStatus.DRAFT) DocStatus.SENT else fresh.status,
+                        paymentUrl = link.paymentUrl,
+                        paymentSessionId = link.sessionId,
+                        paymentLinkState = PaymentLinkState.ACTIVE,
+                        paymentLinkAmountCents = link.amountCents,
+                        paymentLinkCurrency = link.currency,
+                        updatedMs = System.currentTimeMillis(),
+                    ))
+                } }
+                _state.value = _state.value.copy(paymentBusy = false,
+                    paymentMessage = "Payment link ready for ${doc.number}.")
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(paymentBusy = false,
+                    paymentMessage = e.message ?: "Could not create payment link.")
+            }
+        } },
+        syncPaymentsNow = { viewModelScope.launch {
+            val s = _state.value
+            if (!s.settings.stripeConnected) {
+                _state.value = s.copy(paymentMessage = "Connect Stripe in Settings first.")
+                return@launch
+            }
+            _state.value = _state.value.copy(paymentBusy = true, paymentMessage = null)
+            try {
+                val summary = PaymentSyncWorker.syncOnce(db, relayClient, s.settings.paymentRelayUrl)
+                settingsStore.update(s.settings.copy(lastPaymentSyncMs = System.currentTimeMillis()))
+                val msg = when {
+                    summary.appliedCount > 0 ->
+                        "Synced ${summary.appliedCount} payment(s): ${summary.appliedMessages.joinToString("; ")}"
+                    summary.alertCount > 0 ->
+                        "Synced ${summary.alertCount} payment alert(s) — check invoice details."
+                    else -> "No new online payments."
+                }
+                _state.value = _state.value.copy(paymentBusy = false, paymentMessage = msg)
+            } catch (e: Exception) {
+                _state.value = _state.value.copy(paymentBusy = false,
+                    paymentMessage = e.message ?: "Payment sync failed.")
+            }
+        } },
+        dismissPaymentAlert = { doc -> viewModelScope.launch {
+            dao.updateDocument(doc.copy(paymentSyncAlert = "", updatedMs = System.currentTimeMillis()))
+        } },
+        clearPaymentMessage = {
+            _state.value = _state.value.copy(paymentMessage = null)
+        },
     )
 
     private fun newDraft(kind: String, clientId: Long, clientName: String, job: String): Document {
@@ -305,8 +468,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     profile.nextInvoiceNumber, profile.numberPad, year))
             }
         }
-        val id = if (toSave.id == 0L) dao.insertDocument(toSave)
-            else { dao.updateDocument(toSave); toSave.id }
+        val id = if (toSave.id == 0L) {
+            dao.insertDocument(toSave)
+        } else {
+            val paid = dao.paymentsForDoc(toSave.id).sumOf { it.amountCents }
+            val total = InvoiceMath.totals(
+                lines.sortedBy { it.sortOrder }.map {
+                    LineInput(it.qtyMilli, it.rateCents, it.discountBps, it.taxBps, it.taxInclusive)
+                },
+                toSave.discountBps,
+            ).totalCents
+            val cleaned = PaymentReconciler.invalidateStaleLinkIfNeeded(toSave, total - paid)
+            dao.updateDocument(cleaned)
+            cleaned.id
+        }
         dao.deleteLines(id)
         lines.forEachIndexed { i, l -> dao.insertLine(l.copy(id = 0, docId = id, sortOrder = i)) }
         id

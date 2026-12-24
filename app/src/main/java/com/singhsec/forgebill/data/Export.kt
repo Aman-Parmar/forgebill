@@ -112,6 +112,13 @@ object Export {
             put("templateId", it.templateId); put("jobLabel", it.jobLabel)
             put("recurringId", it.recurringId); put("createdMs", it.createdMs)
             put("updatedMs", it.updatedMs)
+            if (it.syncUuid.isNotBlank()) put("syncUuid", it.syncUuid)
+            if (it.paymentUrl.isNotBlank()) put("paymentUrl", it.paymentUrl)
+            if (it.paymentSessionId.isNotBlank()) put("paymentSessionId", it.paymentSessionId)
+            if (it.paymentLinkState.isNotBlank()) put("paymentLinkState", it.paymentLinkState)
+            if (it.paymentLinkAmountCents > 0) put("paymentLinkAmountCents", it.paymentLinkAmountCents)
+            if (it.paymentLinkCurrency.isNotBlank()) put("paymentLinkCurrency", it.paymentLinkCurrency)
+            if (it.paymentSyncAlert.isNotBlank()) put("paymentSyncAlert", it.paymentSyncAlert)
         } }))
         root.put("lines", JSONArray(lines.map { JSONObject().apply {
             put("id", it.id); put("docId", it.docId); put("description", it.description)
@@ -123,6 +130,8 @@ object Export {
         root.put("payments", JSONArray(payments.map { JSONObject().apply {
             put("id", it.id); put("docId", it.docId); put("amountCents", it.amountCents)
             put("epochDay", it.epochDay); put("method", it.method); put("note", it.note)
+            if (it.externalEventId.isNotBlank()) put("externalEventId", it.externalEventId)
+            if (it.provider.isNotBlank()) put("provider", it.provider)
         } }))
         val exportNow = System.currentTimeMillis()
         root.put("timeEntries", JSONArray(time.map { JSONObject().apply {
@@ -224,14 +233,23 @@ object Import {
                 depositBps = it.optInt("depositBps"), notes = it.optString("notes"),
                 terms = it.optString("terms"), templateId = it.optInt("templateId"),
                 jobLabel = it.optString("jobLabel"), recurringId = it.optLong("recurringId"),
-                createdMs = it.optLong("createdMs"), updatedMs = it.optLong("updatedMs")) },
+                createdMs = it.optLong("createdMs"), updatedMs = it.optLong("updatedMs"),
+                syncUuid = it.optString("syncUuid"),
+                paymentUrl = it.optString("paymentUrl"),
+                paymentSessionId = it.optString("paymentSessionId"),
+                paymentLinkState = it.optString("paymentLinkState"),
+                paymentLinkAmountCents = it.optLong("paymentLinkAmountCents", 0L),
+                paymentLinkCurrency = it.optString("paymentLinkCurrency"),
+                paymentSyncAlert = it.optString("paymentSyncAlert")) },
             lines = arr("lines").map { LineItem(it.optLong("id"), it.optLong("docId"),
                 it.optString("description"), it.optLong("qtyMilli", 1000), it.optLong("rateCents"),
                 it.optInt("discountBps"), it.optInt("taxBps"), it.optString("taxName", "Tax"),
                 it.optBoolean("taxInclusive"), it.optInt("sortOrder")) },
             payments = arr("payments").map { Payment(it.optLong("id"), it.optLong("docId"),
                 it.optLong("amountCents"), it.optLong("epochDay"),
-                it.optString("method", "Bank transfer"), it.optString("note")) },
+                it.optString("method", "Bank transfer"), it.optString("note"),
+                externalEventId = it.optString("externalEventId"),
+                provider = it.optString("provider")) },
             time = arr("timeEntries").map { TimeEntry(
                 id = it.optLong("id"), clientId = it.optLong("clientId"),
                 clientName = it.optString("clientName"), jobLabel = it.optString("jobLabel"),
@@ -292,6 +310,19 @@ object Import {
             require(doc.discountBps in 0..10000 && doc.depositBps in 0..10000) {
                 "Backup has an invalid discount or deposit" }
             require(doc.templateId in 0..2) { "Backup has an invalid template" }
+            require(doc.syncUuid.isBlank() ||
+                com.singhsec.forgebill.core.PaymentSecurity.isValidSyncUuid(doc.syncUuid)) {
+                "Backup has an invalid syncUuid"
+            }
+            require(doc.paymentUrl.isBlank() ||
+                com.singhsec.forgebill.core.PaymentSecurity.isValidPaymentUrl(doc.paymentUrl)) {
+                "Backup has a disallowed paymentUrl"
+            }
+            require(doc.paymentLinkAmountCents >= 0) { "Backup has an invalid payment link amount" }
+        }
+        val externalEventIds = d.payments.map { it.externalEventId }.filter { it.isNotBlank() }
+        require(externalEventIds.distinct().size == externalEventIds.size) {
+            "Backup has duplicate external payment event ids"
         }
         for (l in d.lines) {
             require(l.qtyMilli >= 0 && l.rateCents >= 0) { "Backup has a negative line amount" }

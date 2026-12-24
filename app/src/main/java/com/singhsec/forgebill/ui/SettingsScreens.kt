@@ -52,6 +52,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.singhsec.forgebill.core.Entitlements
+import com.singhsec.forgebill.core.PaymentSecurity
 import com.singhsec.forgebill.core.Products
 import com.singhsec.forgebill.core.bpsText
 import com.singhsec.forgebill.core.parsePercentBps
@@ -252,6 +254,9 @@ fun SettingsScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back
     val context = LocalContext.current
     val settings = state.settings
     var message by remember { mutableStateOf<String?>(null) }
+    var relayUrlDraft by remember(settings.paymentRelayUrl) {
+        mutableStateOf(settings.paymentRelayUrl)
+    }
 
     fun writeTo(uri: Uri?, content: String) {
         if (uri == null) return
@@ -328,6 +333,64 @@ fun SettingsScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back
                         android.Manifest.permission.POST_NOTIFICATIONS)
                 })
             }
+            SectionTitle("Online payments (Pro)")
+            LedgerCard(Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(16.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        if (settings.stripeConnected)
+                            "Stripe connected (${settings.stripeAccountLabel.ifBlank { "active" }})"
+                        else "Connect Stripe to add Pay Online links + QR codes to invoices and auto-mark them paid.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    LabeledField("Relay server (HTTPS)", relayUrlDraft, { relayUrlDraft = it })
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        HammerOutlineButton(onClick = {
+                            if (PaymentSecurity.isValidRelayBaseUrl(relayUrlDraft)) {
+                                actions.saveSettings(settings.copy(paymentRelayUrl = relayUrlDraft.trim()))
+                                message = "Relay URL saved."
+                            } else {
+                                message = "Relay URL must be a valid HTTPS URL."
+                            }
+                        }, modifier = Modifier.weight(1f)) {
+                            Text("SAVE URL", fontWeight = FontWeight.Bold)
+                        }
+                        if (!Entitlements.canUseOnlinePayments(state.isPro)) {
+                            HammerButton(onClick = { nav(Route.Paywall) },
+                                modifier = Modifier.weight(1f)) {
+                                Text("UPGRADE PRO", fontWeight = FontWeight.Black)
+                            }
+                        } else if (!settings.stripeConnected) {
+                            HammerButton(onClick = {
+                                actions.startStripeConnect { authUrl ->
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(authUrl)))
+                                }
+                            }, modifier = Modifier.weight(1f)) {
+                                Text(if (state.paymentBusy) "OPENING..." else "CONNECT STRIPE",
+                                    fontWeight = FontWeight.Black)
+                            }
+                        } else {
+                            HammerButton(onClick = { actions.syncPaymentsNow() },
+                                modifier = Modifier.weight(1f)) {
+                                Text(if (state.paymentBusy) "SYNCING..." else "SYNC NOW",
+                                    fontWeight = FontWeight.Black)
+                            }
+                        }
+                    }
+                    if (settings.stripeConnected) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            HammerOutlineButton(onClick = { actions.refreshStripeConnect() },
+                                modifier = Modifier.weight(1f)) {
+                                Text("VERIFY LINK", fontWeight = FontWeight.Bold)
+                            }
+                            HammerOutlineButton(onClick = { actions.disconnectStripe() },
+                                modifier = Modifier.weight(1f)) {
+                                Text("DISCONNECT", fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+            }
             SectionTitle("Export & backup — always free")
             Text("Records & settings. Photos not included.",
                 style = MaterialTheme.typography.bodySmall,
@@ -363,8 +426,7 @@ fun SettingsScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back
             SectionTitle("About")
             LedgerCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("On this phone only: no account, server, ads or tracking. " +
-                        "Records only — no payment processing, no tax advice.",
+                    Text("No account, ads or tracking. Optional Pro online payment links sync Stripe checkout status via a stateless relay.",
                         style = MaterialTheme.typography.bodyMedium)
                     TextButton(colors = ButtonDefaults.textButtonColors(contentColor = Hb.SafetyDeep), onClick = {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL)))
@@ -389,6 +451,10 @@ fun SettingsScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back
     message?.let { msg ->
         AlertDialog(onDismissRequest = { message = null }, title = { Text(msg) },
             confirmButton = { TextButton(colors = ButtonDefaults.textButtonColors(contentColor = Hb.SafetyDeep), onClick = { message = null }) { Text("OK") } })
+    }
+    state.paymentMessage?.let { msg ->
+        AlertDialog(onDismissRequest = { actions.clearPaymentMessage() }, title = { Text(msg) },
+            confirmButton = { TextButton(colors = ButtonDefaults.textButtonColors(contentColor = Hb.SafetyDeep), onClick = { actions.clearPaymentMessage() }) { Text("OK") } })
     }
 }
 
@@ -457,6 +523,7 @@ fun PaywallScreen(state: AppState, actions: Actions, back: () -> Unit) {
                             Triple("Expenses & mileage", "—", "✓"),
                             Triple("Recurring invoices", "—", "✓"),
                             Triple("Reports & job profit", "—", "✓"),
+                            Triple("Online pay links & sync", "—", "✓"),
                             Triple("Watch timer + Tile", "—", "✓"),
                             Triple("CSV / JSON export", "✓", "✓"),
                         ).forEach { (feature, free, pro) ->

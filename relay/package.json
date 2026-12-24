@@ -1,0 +1,14 @@
+{
+  "name": "hammerbill-payment-relay",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Thin, account-free Stripe Connect & webhook relay for HammerBill",
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

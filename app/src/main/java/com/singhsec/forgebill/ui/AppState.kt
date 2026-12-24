@@ -28,6 +28,8 @@ data class AppState(
     val isPro: Boolean = false,
     val offers: List<ProductOffer> = emptyList(),
     val billingMessage: String? = null,
+    val paymentBusy: Boolean = false,
+    val paymentMessage: String? = null,
     val loaded: Boolean = false,
     val settingsLoaded: Boolean = false,
 ) {
@@ -82,4 +84,11 @@ class Actions(
     val buy: (String) -> Unit = {},
     val restore: () -> Unit = {},
     val clearBillingMessage: () -> Unit = {},
+    val startStripeConnect: ((String) -> Unit) -> Unit = {},
+    val refreshStripeConnect: () -> Unit = {},
+    val disconnectStripe: () -> Unit = {},
+    val generatePaymentLink: (Document) -> Unit = {},
+    val syncPaymentsNow: () -> Unit = {},
+    val dismissPaymentAlert: (Document) -> Unit = {},
+    val clearPaymentMessage: () -> Unit = {},
 )

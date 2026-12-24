@@ -1,6 +1,11 @@
 package com.singhsec.forgebill.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
+import com.singhsec.forgebill.core.PaymentSecurity
+import com.singhsec.forgebill.data.PaymentLinkState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -95,7 +100,11 @@ fun DocDetailScreen(state: AppState, actions: Actions, docId: Long,
                 val intent = pdfShareIntent(uri, isEstimate, doc.number,
                     doc.clientName, state.profile.name,
                     Money.format(totals.totalCents, doc.currency),
-                    formatDay(doc.dueEpochDay))
+                    formatDay(doc.dueEpochDay),
+                    paymentUrl = if (!isEstimate && balance > 0 &&
+                        doc.status != DocStatus.VOID &&
+                        PaymentSecurity.isValidPaymentUrl(doc.paymentUrl)
+                    ) doc.paymentUrl else "")
                 context.startActivity(Intent.createChooser(intent, "Share PDF"))
                 if (!isEstimate && doc.status == DocStatus.DRAFT)
                     actions.setDocStatus(doc, DocStatus.SENT)
@@ -234,7 +243,62 @@ fun DocDetailScreen(state: AppState, actions: Actions, docId: Long,
                         modifier = Modifier.weight(1f)) { Text("DECLINED", fontWeight = FontWeight.Bold, maxLines = 1, fontSize = 13.sp) }
                 }
             } else {
+                if (doc.paymentSyncAlert.isNotBlank()) {
+                    LedgerCard(Modifier.fillMaxWidth(), accent = Hb.StampRed,
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(doc.paymentSyncAlert, Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodySmall, color = Hb.StampRed)
+                            TextButton(onClick = { actions.dismissPaymentAlert(doc) }) {
+                                Text("DISMISS", fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
                 if (balance > 0 && status != DocStatus.VOID) {
+                    val hasActiveLink = PaymentSecurity.isValidPaymentUrl(doc.paymentUrl) &&
+                        doc.paymentLinkState == PaymentLinkState.ACTIVE
+                    if (hasActiveLink) {
+                        LedgerCard(Modifier.fillMaxWidth(), accent = Hb.StampGreen,
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("ONLINE PAYMENT LINK ACTIVE",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = Hb.StampGreen, fontWeight = FontWeight.Black)
+                                Text(doc.paymentUrl, style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 2)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    HammerOutlineButton(onClick = {
+                                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                        cm.setPrimaryClip(ClipData.newPlainText("Payment link", doc.paymentUrl))
+                                        message = "Payment link copied."
+                                    }, modifier = Modifier.weight(1f)) {
+                                        Text("COPY LINK", fontWeight = FontWeight.Bold, maxLines = 1, fontSize = 12.sp)
+                                    }
+                                    HammerOutlineButton(onClick = { actions.syncPaymentsNow() },
+                                        modifier = Modifier.weight(1f)) {
+                                        Text(if (state.paymentBusy) "SYNCING..." else "CHECK PAID",
+                                            fontWeight = FontWeight.Bold, maxLines = 1, fontSize = 12.sp)
+                                    }
+                                }
+                            }
+                        }
+                    } else if (!state.isPro) {
+                        HammerOutlineButton(onClick = { nav(Route.Paywall) },
+                            modifier = Modifier.fillMaxWidth()) {
+                            Text("PAY ONLINE LINK + AUTO-PAID (PRO)", fontWeight = FontWeight.Black)
+                        }
+                    } else if (state.settings.stripeConnected) {
+                        HammerOutlineButton(onClick = { actions.generatePaymentLink(doc) },
+                            modifier = Modifier.fillMaxWidth()) {
+                            Text(when {
+                                state.paymentBusy -> "CREATING PAYMENT LINK..."
+                                doc.paymentLinkState == PaymentLinkState.STALE -> "REFRESH STALE PAYMENT LINK"
+                                doc.paymentLinkState == PaymentLinkState.EXPIRED -> "RENEW EXPIRED PAYMENT LINK"
+                                else -> "CREATE ONLINE PAYMENT LINK"
+                            }, fontWeight = FontWeight.Black)
+                        }
+                    }
                     HammerButton(onClick = { showPayment = true }, modifier = Modifier.fillMaxWidth(),
                         containerColor = Hb.Steel, contentColor = Hb.Paper, height = 62.dp) {
                         Text("RECORD PAYMENT", fontWeight = FontWeight.Black)
@@ -342,24 +406,33 @@ fun DocDetailScreen(state: AppState, actions: Actions, docId: Long,
         AlertDialog(onDismissRequest = { message = null }, title = { Text(msg) },
             confirmButton = { TextButton(onClick = { message = null }) { Text("OK") } })
     }
+    state.paymentMessage?.let { msg ->
+        AlertDialog(onDismissRequest = { actions.clearPaymentMessage() }, title = { Text(msg) },
+            confirmButton = { TextButton(onClick = { actions.clearPaymentMessage() }) { Text("OK") } })
+    }
 }
 
 /** Share-sheet intent for a generated PDF (no print intent exists in-app;
  *  printing goes through the receiving app / share sheet). */
 internal fun pdfShareIntent(uri: android.net.Uri, isEstimate: Boolean, number: String,
                             clientName: String, businessName: String,
-                            totalText: String, dueText: String): Intent =
+                            totalText: String, dueText: String,
+                            paymentUrl: String = ""): Intent =
     Intent(Intent.ACTION_SEND).apply {
         type = "application/pdf"
         putExtra(Intent.EXTRA_STREAM, uri)
         putExtra(Intent.EXTRA_SUBJECT,
             "${if (isEstimate) "Estimate" else "Invoice"} $number from " +
                 businessName.ifBlank { "HammerBill" })
+        val paySection = if (!isEstimate && paymentUrl.isNotBlank()) {
+            "\nPay online: $paymentUrl\n"
+        } else ""
         putExtra(Intent.EXTRA_TEXT,
             "Hi $clientName,\n\nPlease find " +
                 "${if (isEstimate) "estimate" else "invoice"} $number attached " +
                 "($totalText" +
                 if (isEstimate) ").\n" else ", due $dueText).\n" +
+                paySection +
                 "\nThank you,\n$businessName")
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }

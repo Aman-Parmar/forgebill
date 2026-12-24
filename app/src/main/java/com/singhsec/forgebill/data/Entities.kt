@@ -54,6 +54,13 @@ object DocStatus {
     const val PARTIAL = "PARTIAL"; const val OVERDUE = "OVERDUE"; const val VOID = "VOID"
     const val ACCEPTED = "ACCEPTED"; const val DECLINED = "DECLINED"
 }
+object PaymentLinkState {
+    const val NONE = ""
+    const val ACTIVE = "ACTIVE"
+    const val STALE = "STALE"
+    const val EXPIRED = "EXPIRED"
+    const val PAID = "PAID"
+}
 
 @Entity(tableName = "documents")
 data class Document(
@@ -75,6 +82,13 @@ data class Document(
     val recurringId: Long = 0,
     val createdMs: Long = System.currentTimeMillis(),
     val updatedMs: Long = System.currentTimeMillis(),
+    val syncUuid: String = "",
+    val paymentUrl: String = "",
+    val paymentSessionId: String = "",
+    val paymentLinkState: String = PaymentLinkState.NONE,
+    val paymentLinkAmountCents: Long = 0,
+    val paymentLinkCurrency: String = "",
+    val paymentSyncAlert: String = "",
 )
 
 @Entity(tableName = "line_items")
@@ -99,6 +113,14 @@ data class Payment(
     val epochDay: Long,
     val method: String = "Bank transfer",
     val note: String = "",
+    val externalEventId: String = "",
+    val provider: String = "",
+)
+
+@Entity(tableName = "sync_events_seen")
+data class ProcessedSyncEvent(
+    @PrimaryKey val eventId: String,
+    val processedMs: Long = System.currentTimeMillis(),
 )
 
 @Entity(tableName = "time_entries")

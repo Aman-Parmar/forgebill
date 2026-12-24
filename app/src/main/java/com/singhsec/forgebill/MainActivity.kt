@@ -1,10 +1,13 @@
 package com.singhsec.forgebill
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -67,10 +70,29 @@ import com.singhsec.forgebill.ui.theme.HammerBillTheme
 import com.singhsec.forgebill.ui.theme.Hb
 
 class MainActivity : ComponentActivity() {
+    private val vm: AppViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { HammerBillRoot(this) }
+        handleDeepLink(intent)
+        setContent { HammerBillRoot(this, vm) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleDeepLink(intent)
+    }
+
+    private fun handleDeepLink(intent: Intent?) {
+        val data: Uri = intent?.data ?: return
+        if (data.scheme == "hammerbill" && data.host == "connect" &&
+            data.path?.startsWith("/return") == true
+        ) {
+            if (data.getQueryParameter("status") == "ok") {
+                vm.actions(this).refreshStripeConnect()
+            }
+        }
     }
 }
 
