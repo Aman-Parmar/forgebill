@@ -72,13 +72,16 @@ class PaymentLinksSecurityAndIntegrationTest {
     // ---------- Entitlements & URL / Input Security ----------
 
     @Test fun proGatingRulesForOnlinePayments() {
-        assertFalse(Entitlements.canUseOnlinePayments(false))
-        assertTrue(Entitlements.canUseOnlinePayments(true))
-        assertFalse(Entitlements.canCreatePaymentLink(false, DocKind.INVOICE, DocStatus.SENT, 1000))
-        assertFalse(Entitlements.canCreatePaymentLink(true, DocKind.ESTIMATE, DocStatus.SENT, 1000))
-        assertFalse(Entitlements.canCreatePaymentLink(true, DocKind.INVOICE, DocStatus.VOID, 1000))
-        assertFalse(Entitlements.canCreatePaymentLink(true, DocKind.INVOICE, DocStatus.SENT, 0))
-        assertTrue(Entitlements.canCreatePaymentLink(true, DocKind.INVOICE, DocStatus.SENT, 1000))
+        assertFalse(Entitlements.canUseOnlinePayments(false, isDebugBuild = false))
+        assertTrue(Entitlements.canUseOnlinePayments(true, isDebugBuild = false))
+        assertTrue(Entitlements.canUseOnlinePayments(false, isDebugBuild = true))
+        assertFalse(Entitlements.canCreatePaymentLink(false, DocKind.INVOICE, DocStatus.SENT, 1000, isDebugBuild = false))
+        assertTrue(Entitlements.canCreatePaymentLink(false, DocKind.INVOICE, DocStatus.SENT, 1000, isDebugBuild = true))
+        assertFalse(Entitlements.canCreatePaymentLink(false, DocKind.ESTIMATE, DocStatus.SENT, 1000, isDebugBuild = true))
+        assertFalse(Entitlements.canCreatePaymentLink(true, DocKind.ESTIMATE, DocStatus.SENT, 1000), isDebugBuild = false))
+        assertFalse(Entitlements.canCreatePaymentLink(true, DocKind.INVOICE, DocStatus.VOID, 1000), isDebugBuild = false))
+        assertFalse(Entitlements.canCreatePaymentLink(true, DocKind.INVOICE, DocStatus.SENT, 0), isDebugBuild = false))
+        assertTrue(Entitlements.canCreatePaymentLink(true, DocKind.INVOICE, DocStatus.SENT, 1000), isDebugBuild = false))
     }
 
     @Test fun paymentUrlAndRelayValidationRejectsAttacks() {

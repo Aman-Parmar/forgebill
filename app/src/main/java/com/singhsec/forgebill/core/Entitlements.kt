@@ -1,5 +1,7 @@
 package com.singhsec.forgebill.core
 
+import com.singhsec.forgebill.BuildConfig
+
 /** Free tier limits. Existing records and export are never locked. */
 object Entitlements {
     const val FREE_INVOICES_PER_MONTH = 3
@@ -17,14 +19,20 @@ object Entitlements {
 
     fun canUseProFeature(isPro: Boolean): Boolean = isPro
 
-    fun canUseOnlinePayments(isPro: Boolean): Boolean = isPro
+    /** Pro-only in release; debug builds ungated for owner device testing. */
+    fun canUseOnlinePayments(
+        isPro: Boolean,
+        isDebugBuild: Boolean = BuildConfig.DEBUG,
+    ): Boolean = isPro || isDebugBuild
 
     fun canCreatePaymentLink(
         isPro: Boolean,
         kind: String,
         status: String,
         balanceCents: Long,
-    ): Boolean = isPro && kind == "INVOICE" && status != "VOID" && balanceCents > 0
+        isDebugBuild: Boolean = BuildConfig.DEBUG,
+    ): Boolean = (isPro || isDebugBuild) && kind == "INVOICE" &&
+        status != "VOID" && balanceCents > 0
 }
 
 object Products {

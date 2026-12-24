@@ -283,7 +283,7 @@ fun DocDetailScreen(state: AppState, actions: Actions, docId: Long,
                                 }
                             }
                         }
-                    } else if (!state.isPro) {
+                    } else if (!Entitlements.canUseOnlinePayments(state.isPro)) {
                         HammerOutlineButton(onClick = { nav(Route.Paywall) },
                             modifier = Modifier.fillMaxWidth()) {
                             Text("PAY ONLINE LINK + AUTO-PAID (PRO)", fontWeight = FontWeight.Black)

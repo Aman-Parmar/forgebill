@@ -27,3 +27,8 @@ only; Wear stays offline.
 Pro: $6.99/mo, $49.99/yr (7-day trial), $99.99 lifetime. Free: 3
 invoices/month, 5 clients, 1 PDF template, job timer, CSV/JSON export
 always free; existing records are never locked.
+
+## License
+
+Proprietary — all rights reserved. See [LICENSE](LICENSE). Bundled fonts
+remain under their own OFL licenses in `docs/licenses/`.
