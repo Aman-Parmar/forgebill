@@ -78,10 +78,10 @@ class PaymentLinksSecurityAndIntegrationTest {
         assertFalse(Entitlements.canCreatePaymentLink(false, DocKind.INVOICE, DocStatus.SENT, 1000, isDebugBuild = false))
         assertTrue(Entitlements.canCreatePaymentLink(false, DocKind.INVOICE, DocStatus.SENT, 1000, isDebugBuild = true))
         assertFalse(Entitlements.canCreatePaymentLink(false, DocKind.ESTIMATE, DocStatus.SENT, 1000, isDebugBuild = true))
-        assertFalse(Entitlements.canCreatePaymentLink(true, DocKind.ESTIMATE, DocStatus.SENT, 1000), isDebugBuild = false))
-        assertFalse(Entitlements.canCreatePaymentLink(true, DocKind.INVOICE, DocStatus.VOID, 1000), isDebugBuild = false))
-        assertFalse(Entitlements.canCreatePaymentLink(true, DocKind.INVOICE, DocStatus.SENT, 0), isDebugBuild = false))
-        assertTrue(Entitlements.canCreatePaymentLink(true, DocKind.INVOICE, DocStatus.SENT, 1000), isDebugBuild = false))
+        assertFalse(Entitlements.canCreatePaymentLink(true, DocKind.ESTIMATE, DocStatus.SENT, 1000, isDebugBuild = false))
+        assertFalse(Entitlements.canCreatePaymentLink(true, DocKind.INVOICE, DocStatus.VOID, 1000, isDebugBuild = false))
+        assertFalse(Entitlements.canCreatePaymentLink(true, DocKind.INVOICE, DocStatus.SENT, 0, isDebugBuild = false))
+        assertTrue(Entitlements.canCreatePaymentLink(true, DocKind.INVOICE, DocStatus.SENT, 1000, isDebugBuild = false))
     }
 
     @Test fun paymentUrlAndRelayValidationRejectsAttacks() {
