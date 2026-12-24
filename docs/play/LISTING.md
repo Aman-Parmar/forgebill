@@ -60,10 +60,12 @@ FREE FOREVER: 3 invoices/month, 5 clients, job timer, 1 PDF template,
 CSV/JSON export.
 PRO: unlimited invoices and clients, all templates with no watermark,
 expenses, mileage, recurring invoices, reports, the watch timer, and
-Stripe payment links — connect your own Stripe account, add a pay link to
-an invoice, and HammerBill marks it paid automatically when your client
-pays. Funds go to your Stripe account; HammerBill never holds money or
-card details.
+Stripe payment links — connect your own Stripe account, add a card or ACH
+pay link to an invoice, and HammerBill marks it paid automatically when
+your client pays. No markup on your payments: Stripe's standard fees only,
+funds go to your Stripe account, HammerBill never holds money or card
+details. Paid by Zelle, Venmo, Cash App, check or cash? Record it free
+in two taps, partial payments included.
 $6.99/month, $49.99/year with a 7-day free trial, or $99.99 lifetime.
 Prices may vary by region; Google Play shows your local price.
 

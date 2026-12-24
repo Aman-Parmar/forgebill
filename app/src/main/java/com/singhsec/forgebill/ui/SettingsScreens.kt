@@ -341,7 +341,7 @@ fun SettingsScreen(state: AppState, actions: Actions, nav: (Route) -> Unit, back
                     Text(
                         if (settings.stripeConnected)
                             "Stripe connected (${settings.stripeAccountLabel.ifBlank { "active" }})"
-                        else "Tap Connect Stripe, sign in, done. Pay Online links + QR codes on invoices, auto-marked paid.",
+                        else "Tap Connect Stripe, sign in, done. Card + ACH pay links on invoices, auto-marked paid. No markup on your payments — Stripe fees only.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     if (BuildConfig.DEBUG) {

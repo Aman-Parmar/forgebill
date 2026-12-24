@@ -63,6 +63,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** Manual payment methods — free for everyone, no processing by HammerBill. */
+val PAYMENT_METHODS = listOf("Zelle", "Venmo", "Cash App", "Check", "Cash", "Bank transfer", "Card (in person)", "Other")
+
 @Composable
 fun DocDetailScreen(state: AppState, actions: Actions, docId: Long,
                     nav: (Route) -> Unit, back: () -> Unit) {
@@ -359,7 +362,7 @@ fun DocDetailScreen(state: AppState, actions: Actions, docId: Long,
 
     if (showPayment) {
         var amount by remember { mutableStateOf(balance.coerceAtLeast(0)) }
-        var method by remember { mutableStateOf("Bank transfer") }
+        var method by remember { mutableStateOf("Zelle") }
         var note by remember { mutableStateOf("") }
         var payDay by remember { mutableStateOf(todayEpochDay()) }
         var payError by remember { mutableStateOf<String?>(null) }
@@ -370,8 +373,8 @@ fun DocDetailScreen(state: AppState, actions: Actions, docId: Long,
                     MoneyField("Amount", amount, { amount = it }, currency = doc.currency)
                     DateField("Date received", payDay, { payDay = it })
                     PickerField("Method", method,
-                        listOf("Bank transfer", "Cash", "Check", "Card (in person)", "Other")) {
-                        method = listOf("Bank transfer", "Cash", "Check", "Card (in person)", "Other")[it]
+                        PAYMENT_METHODS) {
+                        method = PAYMENT_METHODS[it]
                     }
                     LabeledField("Note (optional)", note, { note = it })
                     payError?.let { Text(it, color = MaterialTheme.colorScheme.error) }

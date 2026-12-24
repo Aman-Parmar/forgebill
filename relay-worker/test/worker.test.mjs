@@ -157,3 +157,19 @@ test("prune removes old acked events and webhook ids", async () => {
   await store.prune(NOW);
   assert.equal(await store.hasProcessedWebhook("evt_old"), false);
 });
+
+import { createStripeClient } from "../src/stripe.js";
+test("checkout offers card + ACH for USD, card only otherwise", async () => {
+  const bodies = [];
+  const client = createStripeClient({ stripeSecretKey: "k", stripeClientId: "c",
+    fetchImpl: async (_url, opts) => { bodies.push(new URLSearchParams(opts.body));
+      return { ok: true, json: async () => ({ id: "cs_1", url: "https://checkout.stripe.com/x" }) }; } });
+  const base = { stripeAccountId: "acct_1", docSyncId: DOC, docNumber: "INV-1", amountCents: 100,
+    description: "x", deviceId: DEVICE, successUrl: "https://r/paid", cancelUrl: "https://r/cancelled", idempotencyKey: "k1" };
+  await client.createCheckoutSession({ ...base, currency: "USD" });
+  assert.equal(bodies[0].get("payment_method_types[0]"), "card");
+  assert.equal(bodies[0].get("payment_method_types[1]"), "us_bank_account");
+  await client.createCheckoutSession({ ...base, currency: "EUR" });
+  assert.equal(bodies[1].get("payment_method_types[0]"), "card");
+  assert.equal(bodies[1].get("payment_method_types[1]"), null);
+});

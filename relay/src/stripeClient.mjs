@@ -65,6 +65,9 @@ export function createStripeClient({ stripeSecretKey, stripeClientId, fetchImpl 
     }) {
       const params = {
         mode: "payment",
+        // Card everywhere; ACH (us_bank_account) for USD — cheaper for large invoices.
+        "payment_method_types[0]": "card",
+        ...(currency.toUpperCase() === "USD" ? { "payment_method_types[1]": "us_bank_account" } : {}),
         "line_items[0][price_data][currency]": currency.toLowerCase(),
         "line_items[0][price_data][unit_amount]": String(amountCents),
         "line_items[0][price_data][product_data][name]": description || `Invoice ${docNumber}`,
